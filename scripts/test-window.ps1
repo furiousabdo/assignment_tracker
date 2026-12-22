@@ -18,6 +18,7 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int t, uint flags);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
@@ -91,7 +92,13 @@ Write-Host "::notice title=Window snapping::Before $($after.Left),$($after.Top),
 
 ClickButton Minimize
 Check ([Win]::IsIconic($handle)) "minimize button"
-[Win]::ShowWindow($handle, 9) | Out-Null; Start-Sleep 1
+[Win]::ShowWindow($handle, 9) | Out-Null
+# Minimizing activates another window, such as the runner's terminal, which can
+# stay on top of the restored one and take the click. Keep STUDIÉ above it: -1 is
+# "topmost", and 3 leaves its size and position alone.
+[Win]::SetWindowPos($handle, [IntPtr]::new(-1), 0, 0, 0, 0, 3) | Out-Null
+[Win]::SetForegroundWindow($handle) | Out-Null
+Start-Sleep 1
 
 function Owner([IntPtr]$h) {
   $id = [uint32]0; [Win]::GetWindowThreadProcessId($h, [ref]$id) | Out-Null
