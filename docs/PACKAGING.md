@@ -40,10 +40,12 @@ spctl --assess --type execute --verbose /Applications/STUDIÉ.app
 
 ## Windows signing
 
-The SmartScreen warning goes away once the installer is signed by a certificate with enough reputation. Two routes:
+The free way to avoid the SmartScreen warning is the [Microsoft Store](MICROSOFT_STORE.md).
+
+Outside the Store, the warning goes away only once the signed installer has built up enough reputation. Two routes:
 
 - **A certificate from a certificate authority.** Add `certificateThumbprint`, `digestAlgorithm` (`sha256`) and `timestampUrl` under `bundle.windows` in `src-tauri/tauri.conf.json`.
-- **A cloud signing service** such as Azure's. Set `bundle.windows.signCommand` to its command line tool.
+- **A cloud signing service** such as Azure Artifact Signing, which currently accepts individuals only in the USA and Canada. Set `bundle.windows.signCommand` to its command line tool.
 
 Tauri's guides: [macOS](https://v2.tauri.app/distribute/sign/macos/) and [Windows](https://v2.tauri.app/distribute/sign/windows/).
 

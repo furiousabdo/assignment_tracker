@@ -38,7 +38,7 @@ These builds are **not signed with a paid developer certificate**, so the first 
 - **Windows:** choose **More info**, then **Run anyway**.
 - **macOS:** open the app once, close the warning, then go to **System Settings > Privacy & Security** and choose **Open Anyway**.
 
-[docs/PACKAGING.md](docs/PACKAGING.md) explains how to sign the builds and remove the warnings.
+[docs/PACKAGING.md](docs/PACKAGING.md) explains how to sign the builds and remove the warnings. For Windows, the free route is the Microsoft Store: see [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md).
 
 ## Run it from source
 
@@ -66,6 +66,8 @@ The browser version keeps its data in IndexedDB, separately from the desktop app
 | macOS | `~/Library/Application Support/app.studie.desktop/studie.db` | `backups/` in the same folder |
 | Windows | `%APPDATA%\app.studie.desktop\studie.db` | `backups\` in the same folder |
 
+The Microsoft Store version keeps both in its own private folder, and Windows deletes them when you uninstall it. Export your data first.
+
 STUDIÉ makes a backup each day you open it, and before anything that replaces your data. It keeps the latest eight automatic ones. To move to another computer, use **Settings > Data and storage > Export**, then **Import** on the new one.
 
 ## Good to know
@@ -74,6 +76,7 @@ STUDIÉ makes a backup each day you open it, and before anything that replaces y
 - Attached files are links to the original, not copies. Moving or deleting the original breaks the link, and exports don't include the files.
 - Attachments must be inside your home folder. This is a deliberate security limit.
 - There is no sync between computers and no automatic update.
+- STUDIÉ collects nothing. See the [privacy policy](PRIVACY.md).
 - Data is not encrypted by the app. Use FileVault or BitLocker if you need that.
 
 ## How it is built
@@ -88,6 +91,7 @@ src/features  shared pieces: task sheet, quick add, command palette
 src/pages     one file per screen
 src/theme     themes and appearance
 src-tauri     desktop shell, permissions and packaging
+store         Microsoft Store package and listing images
 ```
 
 To change the database, add a new entry at the end of `src/data/migrations.ts`. Never edit one that has shipped.
