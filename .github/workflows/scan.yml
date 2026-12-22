@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Download the latest release
         shell: pwsh
-        run: gh release download --dir published
+        run: gh release download --pattern "STUDIE-*" --dir published
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Scan with Microsoft Defender
