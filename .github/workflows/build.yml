@@ -65,13 +65,31 @@ jobs:
           if (-not (Test-Path $db)) { throw "The database was not created" }
           Stop-Process $app
           Write-Host "Installed to $($exe.FullName), database at $db"
+          # Leave a clean machine for the Store package test below.
+          Start-Process (Get-ChildItem $exe.DirectoryName -Filter uninstall.exe).FullName -ArgumentList "/S" -Wait
+          Start-Sleep 5
+          Remove-Item "$env:APPDATA/app.studie.desktop" -Recurse -Force
+      - name: Pack the Microsoft Store version
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory store-package | Out-Null
+          try { ./store/build-msix.ps1 -Out "$PWD/store-package/STUDIE-Store-x64.msix" }
+          catch { Write-Output "::error title=MSIX packaging::$_"; throw }
+      - uses: actions/upload-artifact@v7
+        with: { name: STUDIE-Store, path: store-package, if-no-files-found: error }
+      - name: Install and launch the Microsoft Store version
+        shell: pwsh
+        run: |
+          try { ./store/test-msix.ps1 -Package store-package/STUDIE-Store-x64.msix -Screenshot "$PWD/windows-store.png" }
+          catch { Write-Output "::error title=MSIX launch test::$_"; throw }
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: screenshot-windows, path: windows.png, if-no-files-found: ignore }
+        with: { name: screenshots-windows, path: "windows*.png", if-no-files-found: ignore }
 
+  # Intel Macs build both architectures. The launch test then runs on each kind of Mac.
   macos:
     needs: check
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -87,6 +105,20 @@ jobs:
           cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg installers/STUDIE-macOS-universal.dmg
       - uses: actions/upload-artifact@v7
         with: { name: STUDIE-macOS, path: installers, if-no-files-found: error }
+
+  macos-launch:
+    needs: macos
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chip: Intel, runner: macos-15-intel }
+          - { chip: Apple-Silicon, runner: macos-latest }
+    name: macos-launch (${{ matrix.chip }})
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: STUDIE-macOS, path: installers }
       - name: Install, launch and check the database is created
         run: |
           hdiutil attach installers/STUDIE-macOS-universal.dmg -mountpoint /tmp/studie-dmg -nobrowse
@@ -105,4 +137,4 @@ jobs:
           kill $APP
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: screenshot-macos, path: macos.png, if-no-files-found: ignore }
+        with: { name: "screenshot-macos-${{ matrix.chip }}", path: macos.png, if-no-files-found: ignore }

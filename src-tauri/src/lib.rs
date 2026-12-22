@@ -7,7 +7,8 @@
 
 use serde::Deserialize;
 use serde_json::Value;
-use tauri::State;
+use tauri::{AppHandle, State};
+use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_sql::{DbInstances, DbPool};
 
 /// The only database the frontend may run batches against.
@@ -56,6 +57,51 @@ async fn execute_batch(
     tx.commit().await.map_err(|e| e.to_string())
 }
 
+/// The identity Windows gave this app, when it was installed from an MSIX
+/// package such as the Microsoft Store version. `None` for the normal installer.
+#[cfg(windows)]
+fn package_app_id() -> Option<String> {
+    use windows_sys::Win32::{
+        Foundation::ERROR_SUCCESS, Storage::Packaging::Appx::GetCurrentApplicationUserModelId,
+    };
+
+    // Longer than APPLICATION_USER_MODEL_ID_MAX_LENGTH (130), terminator included.
+    let mut buffer = [0u16; 256];
+    let mut length = buffer.len() as u32;
+    // SAFETY: `length` holds the buffer's capacity in UTF-16 units, and Windows
+    // writes at most that many.
+    let result = unsafe { GetCurrentApplicationUserModelId(&mut length, buffer.as_mut_ptr()) };
+    if result != ERROR_SUCCESS {
+        return None;
+    }
+    let end = buffer.iter().position(|&unit| unit == 0)?;
+    Some(String::from_utf16_lossy(&buffer[..end]))
+}
+
+/// Shows a desktop notification.
+///
+/// The notification plugin identifies the app by its bundle identifier. Windows
+/// drops notifications sent that way from a packaged app, which has to use the
+/// identity of its package instead.
+#[tauri::command]
+fn notify(app: AppHandle, title: String, body: String) -> Result<(), String> {
+    #[cfg(windows)]
+    if let Some(id) = package_app_id() {
+        return tauri_winrt_notification::Toast::new(&id)
+            .title(&title)
+            .text1(&body)
+            .show()
+            .map_err(|e| e.to_string());
+    }
+
+    app.notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -64,7 +110,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![execute_batch])
+        .invoke_handler(tauri::generate_handler![execute_batch, notify])
         .run(tauri::generate_context!())
         .expect("error while running STUDIÉ");
 }

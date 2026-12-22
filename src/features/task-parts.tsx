@@ -5,7 +5,7 @@ import { COURSE_COLORS, priorityLabel, PRIORITIES, statusLabel, TASK_STATUSES, t
 import { canAttachFiles, fileState, openExternal, openFile, pickFilePath, type FileState } from "@/lib/native";
 import type { PriorityResult } from "@/lib/priority";
 import type { Resource, Task, TaskStatus } from "@/lib/types";
-import { cn, daysUntil, fileNameOf, formatMinutes, normaliseUrl, relativeDue, todayKey } from "@/lib/utils";
+import { cn, daysUntil, fileNameOf, formatDay, formatMinutes, normaliseUrl, relativeDue, todayKey } from "@/lib/utils";
 import { addResource, archiveTask, createTag, deleteResource, deleteTask, duplicateTask, toggleTaskComplete, unarchiveTask, updateResource, updateTask, useData } from "@/store/data";
 import { useBlocked, useCourseMap, usePriorities, useSubtaskCounts } from "@/store/selectors";
 import { startTimer } from "@/store/timer";
@@ -41,7 +41,7 @@ export function DueText({ task, className }: { task: Pick<Task, "dueDate" | "due
   const n = daysUntil(task.dueDate);
   const open = task.status !== "completed" && task.status !== "archived";
   if (n === null) return <span className={cn("text-[0.82rem] text-subtle", className)}>No deadline</span>;
-  return <span className={cn("text-[0.82rem] whitespace-nowrap text-muted", open && n < 0 && "font-medium text-danger", open && n >= 0 && n <= 1 && "font-medium text-fg", className)}>{relativeDue(task.dueDate, task.dueTime)}</span>;
+  return <span className={cn("text-[0.82rem] whitespace-nowrap text-muted", open && n < 0 && "font-medium text-danger", open && n >= 0 && n <= 1 && "font-medium text-fg", className)}>{open ? relativeDue(task.dueDate, task.dueTime) : `Due ${formatDay(task.dueDate, "MMM d")}`}</span>;
 }
 
 export function StatusSelect({ task }: { task: Task }) {

@@ -38,8 +38,8 @@ export async function sendDesktopNotification(title: string, body: string): Prom
   if ((await notificationPermission()) !== "granted") return false;
   try {
     if (isTauri()) {
-      const n = await import("@tauri-apps/plugin-notification");
-      n.sendNotification({ title, body });
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("notify", { title, body });
     } else {
       new Notification(title, { body });
     }
