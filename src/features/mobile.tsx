@@ -8,7 +8,8 @@ import { LogoMark, Wordmark } from "@/components/Logo";
 import type { Settings as S } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { isInstalled, isIOS, isWebApp, promptInstall, useInstall } from "@/pwa";
-import { updateSettings, useData } from "@/store/data";
+import { useData } from "@/store/data";
+import { switchMode } from "@/theme/switchMode";
 import { PHASE_LABEL, useTimer } from "@/store/timer";
 import { useUI, type Page } from "@/store/ui";
 import { NAV, NotificationCenter } from "./shell";
@@ -116,7 +117,7 @@ function More({ open, onClose }: { open: boolean; onClose: () => void }) {
       </div>
       <div className="mt-4 flex items-center justify-between gap-4 border-t border-border pt-4">
         <span className="text-[0.92rem] text-muted">Mode</span>
-        <Segmented<S["mode"]> label="Mode" value={mode} onChange={(m) => void updateSettings({ mode: m })} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Auto" }]} />
+        <Segmented<S["mode"]> label="Mode" value={mode} onChange={switchMode} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Auto" }]} />
       </div>
     </Modal>
   );

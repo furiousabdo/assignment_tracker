@@ -168,6 +168,15 @@ export function updateSettings(patch: Partial<Settings>) {
   return quiet(write(() => repo.setPref("settings", next), "Couldn't save settings"));
 }
 
+/** Changes part of the current look. A saved theme that is in use stays as it was saved, and becomes an unsaved variation. */
+export function restyle(patch: Partial<Settings>) {
+  const s = get().settings;
+  const saved = get().themeConfigs.find((t) => t.id === s.customThemeId);
+  if (!saved) return updateSettings(patch);
+  const o = saved.overrides;
+  return updateSettings({ themeId: saved.base, accent: o.accent ?? null, headingFont: o.headingFont ?? null, bodyFont: o.bodyFont ?? null, radius: o.radius ?? s.radius, wallpaper: o.wallpaper ?? s.wallpaper, mode: s.mode === "system" ? "system" : saved.mode, customThemeId: null, ...patch });
+}
+
 export function trackRecent(type: EntityType, id: string) {
   const s = get().settings;
   const recent = [{ type, id, at: nowISO() }, ...s.recent.filter((r) => !(r.type === type && r.id === id))].slice(0, 12);

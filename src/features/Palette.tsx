@@ -9,6 +9,8 @@ import { BackLayer } from "@/lib/back";
 import { formatDay, relativeDue } from "@/lib/utils";
 import { usePhone } from "@/lib/phone";
 import { updateSettings, useData } from "@/store/data";
+import { switchMode } from "@/theme/switchMode";
+import { useResolvedTheme } from "@/theme/useTheme";
 import { startTimer } from "@/store/timer";
 import { routeForEntity, useUI } from "@/store/ui";
 import { THEMES } from "@/theme/themes";
@@ -84,6 +86,7 @@ function Inner({ close }: { close: () => void }) {
   const hits = useHits();
   const recent = useData((s) => s.settings.recent);
   const settings = useData((s) => s.settings);
+  const { mode } = useResolvedTheme();
   const ui = useUI.getState();
   const phone = usePhone();
 
@@ -113,7 +116,7 @@ function Inner({ close }: { close: () => void }) {
     { label: "Plan my day", icon: Sunrise, run: run(() => ui.navigate("plan")), words: "today daily planning" },
     { label: "Weekly review", icon: ClipboardList, run: run(() => ui.navigate("review")), words: "reflect" },
     { label: "Change theme", icon: PaletteIcon, run: () => { setQ(""); setThemes(true); }, words: "appearance colour color" },
-    { label: settings.mode === "dark" ? "Switch to light mode" : "Switch to dark mode", icon: Moon, run: run(() => void updateSettings({ mode: settings.mode === "dark" ? "light" : "dark" })), words: "appearance night" },
+    { label: mode === "dark" ? "Switch to light mode" : "Switch to dark mode", icon: Moon, run: run(() => switchMode(mode === "dark" ? "light" : "dark", document.querySelector("[data-mode-button]"))), words: "appearance night" },
     { label: "Keyboard shortcuts", icon: Keyboard, run: run(() => ui.setShortcutsOpen(true)), words: "help keys" },
     ...NAV.filter((n) => n.page !== "calendar").map((n) => ({ label: `Go to ${n.label}`, icon: n.icon, run: run(() => ui.navigate(n.page)) })),
     { label: "Go to Settings", icon: PaletteIcon, run: run(() => ui.navigate("settings")), words: "preferences" },

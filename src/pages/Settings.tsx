@@ -17,10 +17,11 @@ import type { PriorityWeights, Settings as S } from "@/lib/types";
 import { usePhone } from "@/lib/phone";
 import { cn, formatClock, plural, todayKey } from "@/lib/utils";
 import { isIOS, isInstalled, isWebApp } from "@/pwa";
-import { deleteTag, deleteThemeConfig, reload, saveThemeConfig, updateSettings, updateTag, useData } from "@/store/data";
+import { deleteTag, deleteThemeConfig, reload, restyle, saveThemeConfig, updateSettings, updateTag, useData } from "@/store/data";
 import { checkReminders } from "@/store/reminders";
 import { confirmAction, toast, useUI } from "@/store/ui";
 import { FONTS, themeById, THEMES, WALLPAPERS, wallpaperCss } from "@/theme/themes";
+import { switchMode } from "@/theme/switchMode";
 import { useResolvedTheme } from "@/theme/useTheme";
 
 const TABS = [
@@ -65,11 +66,7 @@ function Appearance() {
   const r = useResolvedTheme();
   const [name, setName] = useState("");
   const set = (p: Partial<S>) => void updateSettings(p);
-  // Editing a look while a saved theme is active turns it into an unsaved variation.
-  const tweak = (p: Partial<S>) => {
-    const c = configs.find((x) => x.id === s.customThemeId);
-    set(c ? { themeId: c.base, accent: c.overrides.accent ?? null, headingFont: c.overrides.headingFont ?? null, bodyFont: c.overrides.bodyFont ?? null, radius: c.overrides.radius ?? s.radius, wallpaper: c.overrides.wallpaper ?? s.wallpaper, customThemeId: null, ...p } : p);
-  };
+  const tweak = (p: Partial<S>) => void restyle(p);
   const fonts = Object.entries(FONTS).map(([value, f]) => ({ value, label: f.label }));
   const save = async () => {
     const t = await saveThemeConfig({ name: name.trim() || `My ${r.theme.name}`, base: r.theme.id, mode: r.mode, overrides: { accent: s.accent, headingFont: r.headingFont, bodyFont: r.bodyFont, radius: r.radius, wallpaper: r.wallpaper } });
@@ -80,7 +77,7 @@ function Appearance() {
   return (
     <>
       <Group title="Theme">
-        <div className="mb-5"><Segmented<S["mode"]> label="Mode" value={s.mode} onChange={(mode) => set({ mode })} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Match system" }]} /></div>
+        <div className="mb-5"><Segmented<S["mode"]> label="Mode" value={s.mode} onChange={switchMode} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Match system" }]} /></div>
         <RadioGroup label="Themes" className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-3">
           {THEMES.map((t) => <ThemeCard key={t.id} theme={t} mode={r.mode} selected={!s.customThemeId && s.themeId === t.id} onSelect={() => set({ themeId: t.id, customThemeId: null, accent: null, headingFont: null, bodyFont: null, ...(t.id === "midnight" && s.mode === "light" ? { mode: "dark" as const } : {}) })} />)}
         </RadioGroup>

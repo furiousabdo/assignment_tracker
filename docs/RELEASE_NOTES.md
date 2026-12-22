@@ -1,5 +1,10 @@
 STUDIÉ is an offline planner for tasks, assignments, projects, exams and focus sessions.
 
+## New in 1.2.1
+
+- **Light and dark spread out in a circle** from the button you press. If your device is set to reduce motion, the change is instant.
+- The light and dark buttons now also work while one of your own saved themes is in use.
+
 ## New in 1.2.0
 
 - **Undo for more things.** Completing, archiving and bulk editing tasks can now be undone, and the message waits while you reach for it.

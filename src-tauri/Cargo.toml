@@ -1,6 +1,6 @@
 [package]
 name = "studie"
-version = "1.2.0"
+version = "1.2.1"
 description = "STUDIÉ: your academic life, beautifully organized."
 authors = ["STUDIÉ"]
 edition = "2021"
