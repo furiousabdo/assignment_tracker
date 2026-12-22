@@ -225,5 +225,5 @@ export function Commit({ value, onSave, label, disabled, min = 0, max = 100, ste
   const [v, setV] = useState(value);
   useEffect(() => setV(value), [value]);
   const commit = () => v !== value && onSave(v);
-  return <input type="range" aria-label={label} disabled={disabled} min={min} max={max} step={step} value={v} onChange={(e) => setV(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} className="h-9 w-full cursor-pointer disabled:cursor-default disabled:opacity-50" />;
+  return <input type="range" aria-label={label} disabled={disabled} min={min} max={max} step={step} style={{ "--v": `${((v - min) / (max - min)) * 100}%` } as React.CSSProperties} value={v} onChange={(e) => setV(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} className="h-9 w-full cursor-pointer disabled:cursor-default disabled:opacity-50" />;
 }

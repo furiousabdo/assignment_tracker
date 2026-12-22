@@ -33,7 +33,7 @@
 .rbc-time-gutter .rbc-timeslot-group, .rbc-label { color: var(--subtle); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .rbc-current-time-indicator { background: var(--danger); height: 2px; }
 .rbc-event-label { font-size: 0.72rem; opacity: 0.75; }
-.rbc-allday-cell { max-height: 9rem; overflow-y: auto; }
+.rbc-time-header-cell { min-height: 2.6rem; flex-shrink: 0; }
 .rbc-time-header.rbc-overflowing { border-color: var(--border); }
 .rbc-slot-selection, .rbc-selected-cell { background: color-mix(in oklab, var(--accent) 22%, transparent); color: var(--fg); }
 .rbc-addons-dnd .rbc-addons-dnd-drag-preview { opacity: 0.75; }

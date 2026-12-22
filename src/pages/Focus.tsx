@@ -69,7 +69,7 @@ function AmbientControls() {
       </div>
       <div className="mt-3 flex items-center gap-3 text-muted">
         {kind ? <Volume2 size={16} /> : <VolumeX size={16} />}
-        <input type="range" aria-label="Ambient volume" min={0} max={1} step={0.05} value={volume} onChange={(e) => { const v = Number(e.target.value); setVolume(v); setAmbientVolume(v); ambientMemory = { kind, volume: v }; }} className="w-full" />
+        <input type="range" aria-label="Ambient volume" min={0} max={1} step={0.05} style={{ "--v": `${volume * 100}%` } as React.CSSProperties} value={volume} onChange={(e) => { const v = Number(e.target.value); setVolume(v); setAmbientVolume(v); ambientMemory = { kind, volume: v }; }} className="w-full" />
       </div>
     </div>
   );

@@ -224,7 +224,7 @@ export async function addTask(
   const subs: Subtask[] = (extras.subtasks ?? []).filter(Boolean).map((t, i) => ({ id: uid(), taskId: task.id, title: t, done: false, sortOrder: i }));
   const tts: TaskTag[] = (extras.tagIds ?? []).map((tagId) => ({ taskId: task.id, tagId }));
   const asg: Assignment | null = extras.assignment
-    ? { taskId: task.id, submittedAt: null, submissionMethod: "", gradeWeight: null, researchNotes: "", ...(typeof extras.assignment === "object" ? extras.assignment : {}) }
+    ? { submittedAt: null, submissionMethod: "", gradeWeight: null, researchNotes: "", ...(typeof extras.assignment === "object" ? extras.assignment : {}), taskId: task.id }
     : null;
   set({
     tasks: [...get().tasks, task],
@@ -284,12 +284,13 @@ export async function updateTask(id: string, patch: Partial<Task>) {
     if (nextDue) {
       const subs = get().subtasks.filter((s) => s.taskId === id).map((s) => s.title);
       const tagIds = get().taskTags.filter((t) => t.taskId === id).map((t) => t.tagId);
+      const asg = get().assignments.find((a) => a.taskId === id);
       await addTask(
         {
           ...after, id: undefined as never, dueDate: nextDue, status: "not_started", progress: 0, actualMinutes: 0,
           completedAt: null, archivedAt: null, prevStatus: null, plannedFor: null, createdAt: nowISO(), updatedAt: nowISO(),
         },
-        { subtasks: subs, tagIds },
+        { subtasks: subs, tagIds, assignment: asg ? { ...asg, submittedAt: null, researchNotes: "" } : undefined },
       );
       toast({ title: "Next occurrence scheduled", description: `“${before.title}” is due again ${format(new Date(nextDue + "T00:00"), "EEE, MMM d")}.` });
     }

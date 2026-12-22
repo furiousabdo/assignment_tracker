@@ -268,7 +268,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-label={label}
       className="relative h-[1.35rem] w-9 shrink-0 cursor-pointer rounded-full bg-border-strong transition-colors data-[state=checked]:bg-accent"
     >
-      <RSwitch.Thumb className="block size-4 translate-x-[3px] rounded-full bg-card shadow-sm transition-transform data-[state=checked]:translate-x-[1.05rem]" />
+      <RSwitch.Thumb className="block size-4 translate-x-[3px] rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-[1.05rem]" />
     </RSwitch.Root>
   );
 }

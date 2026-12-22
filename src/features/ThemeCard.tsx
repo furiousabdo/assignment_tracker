@@ -18,7 +18,7 @@ export function ThemeCard({ theme, mode, selected, onSelect, name, accent }: { t
             <Line w="64%" /><Line w="72%" /><Line w="56%" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col p-3" style={{ color: "var(--fg)" }}>
-            <span className="truncate leading-none" style={{ fontFamily: FONTS[theme.display].stack, fontWeight: 550, fontSize: "1.05rem" }}>Good morning</span>
+            <span className="truncate leading-tight" style={{ fontFamily: FONTS[theme.display].stack, fontWeight: 550, fontSize: "1.05rem" }}>Good morning</span>
             <span className="mt-2.5 flex flex-1 gap-2">
               <span className="flex flex-1 flex-col justify-center gap-[7px] rounded-[5px] border px-2" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
                 {["--p-critical", "--p-high", "--p-low"].map((c, i) => <span key={c} className="flex items-center gap-1.5"><span className="size-[6px] shrink-0 rounded-full" style={{ background: `var(${c})` }} /><Line w={`${78 - i * 14}%`} /></span>)}

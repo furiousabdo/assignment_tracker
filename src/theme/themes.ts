@@ -65,17 +65,17 @@ export const THEMES: ThemeDef[] = [
     native: "light",
     light: {
       bg: "#F7F2E9", sidebar: "#F0E8DA", card: "#FCF9F3", card2: "#EFE6D5", hover: "#EBE1CF",
-      fg: "#2B2018", muted: "#6E5F52", subtle: "#A09080", border: "#E6DBC8", borderStrong: "#D5C6AE",
-      accent: "#B08D4F", accentFg: "#FFFBF2", accentInk: "#8A6A30",
+      fg: "#2B2018", muted: "#6E5F52", subtle: "#7B6C5F", border: "#E6DBC8", borderStrong: "#D5C6AE",
+      accent: "#906E37", accentFg: "#FFFBF2", accentInk: "#8A6A30",
       success: "#6F8A5A", warning: "#C1903A", danger: "#B0533F",
       critical: "#A8432F", high: "#C27A3A", medium: "#B79B57", low: "#8E9A80",
-      charts: ["#B08D4F", "#6E5F52", "#C9A97A", "#8E9A80", "#A8432F", "#D8C7A6"],
+      charts: ["#A9853F", "#6E5F52", "#C9A97A", "#8E9A80", "#A8432F", "#D8C7A6"],
       shadow: shadowLight("#5A4226"), glow: "#B08D4F22",
       backdrop: "radial-gradient(1200px 600px at 100% -10%, #EFE3CC66, transparent 60%)",
     },
     dark: {
       bg: "#1C1814", sidebar: "#181410", card: "#241F1A", card2: "#2D2720", hover: "#332C24",
-      fg: "#F1E8DA", muted: "#BCAD98", subtle: "#857767", border: "#352D25", borderStrong: "#463C31",
+      fg: "#F1E8DA", muted: "#BCAD98", subtle: "#928575", border: "#352D25", borderStrong: "#463C31",
       accent: "#C9A566", accentFg: "#1C1814", accentInk: "#D8B77A",
       success: "#93AD7C", warning: "#D8A657", danger: "#D07A64",
       critical: "#D9705A", high: "#D89A5B", medium: "#C9AE6E", low: "#9AA68D",
@@ -93,9 +93,9 @@ export const THEMES: ThemeDef[] = [
     native: "light",
     light: {
       bg: "#F1EDF8", sidebar: "#EAE4F4", card: "#FAF8FD", card2: "#E9E2F5", hover: "#E2D9F1",
-      fg: "#2E2140", muted: "#66587E", subtle: "#9D90B4", border: "#DFD6EE", borderStrong: "#CDC0E3",
+      fg: "#2E2140", muted: "#66587E", subtle: "#746789", border: "#DFD6EE", borderStrong: "#CDC0E3",
       accent: "#7C5CC4", accentFg: "#FFFFFF", accentInk: "#6A49B3",
-      success: "#5E9A84", warning: "#C99550", danger: "#C0587A",
+      success: "#5E9A84", warning: "#C99550", danger: "#A94F71",
       critical: "#B4466F", high: "#C77A9E", medium: "#9C86CF", low: "#A9A3BC",
       charts: ["#7C5CC4", "#B79BE6", "#C77A9E", "#5E9A84", "#4B3A6E", "#DCCBF5"],
       shadow: shadowLight("#3E2A6B"), glow: "#7C5CC422",
@@ -103,7 +103,7 @@ export const THEMES: ThemeDef[] = [
     },
     dark: {
       bg: "#18141F", sidebar: "#15111B", card: "#211B2B", card2: "#2A2337", hover: "#30283F",
-      fg: "#EEE8F8", muted: "#B6A9CC", subtle: "#7F7394", border: "#2F2840", borderStrong: "#3F3554",
+      fg: "#EEE8F8", muted: "#B6A9CC", subtle: "#8B809F", border: "#2F2840", borderStrong: "#3F3554",
       accent: "#A68BEA", accentFg: "#18141F", accentInk: "#BCA6F2",
       success: "#7FBCA4", warning: "#E0B06E", danger: "#E07D9F",
       critical: "#E0709A", high: "#D69ABA", medium: "#B3A0E6", low: "#8E87A3",
@@ -121,9 +121,9 @@ export const THEMES: ThemeDef[] = [
     native: "light",
     light: {
       bg: "#F6F4EC", sidebar: "#EDEDE1", card: "#FBFAF5", card2: "#E2E7D5", hover: "#DDE3CD",
-      fg: "#23382A", muted: "#5B6C5C", subtle: "#94A08F", border: "#DCE0CD", borderStrong: "#C7CDB4",
-      accent: "#7A8445", accentFg: "#FBFAF2", accentInk: "#5E6830",
-      success: "#5F8A55", warning: "#B8923F", danger: "#B0614A",
+      fg: "#23382A", muted: "#5B6C5C", subtle: "#637364", border: "#DCE0CD", borderStrong: "#C7CDB4",
+      accent: "#6F783F", accentFg: "#FBFAF2", accentInk: "#5E6830",
+      success: "#5F8A55", warning: "#B8923F", danger: "#A35D47",
       critical: "#A85A3C", high: "#B98A3E", medium: "#8F9A56", low: "#9CAC9A",
       charts: ["#7A8445", "#3F6B4E", "#A9B57A", "#B98A3E", "#6B8F86", "#D2D9B8"],
       shadow: shadowLight("#2F4630"), glow: "#7A844522",
@@ -131,7 +131,7 @@ export const THEMES: ThemeDef[] = [
     },
     dark: {
       bg: "#151A16", sidebar: "#121613", card: "#1D231E", card2: "#252D26", hover: "#2B342C",
-      fg: "#E5EBDC", muted: "#A9B6A2", subtle: "#728069", border: "#28302A", borderStrong: "#37413A",
+      fg: "#E5EBDC", muted: "#A9B6A2", subtle: "#7F8C76", border: "#28302A", borderStrong: "#37413A",
       accent: "#A6B26C", accentFg: "#151A16", accentInk: "#B8C380",
       success: "#8DB47F", warning: "#D4AE62", danger: "#D2846A",
       critical: "#D4805F", high: "#D3A95E", medium: "#A6B26C", low: "#7F8F7D",
@@ -149,8 +149,8 @@ export const THEMES: ThemeDef[] = [
     native: "light",
     light: {
       bg: "#F8EEEC", sidebar: "#F2E3E0", card: "#FDF7F6", card2: "#F2DEDB", hover: "#EDD5D1",
-      fg: "#562632", muted: "#865C63", subtle: "#B8959A", border: "#EBD5D2", borderStrong: "#DDBFBB",
-      accent: "#B56F79", accentFg: "#FFFFFF", accentInk: "#9A525D",
+      fg: "#562632", muted: "#865C63", subtle: "#8B626A", border: "#EBD5D2", borderStrong: "#DDBFBB",
+      accent: "#A3646D", accentFg: "#FFFFFF", accentInk: "#9A525D",
       success: "#6E9479", warning: "#C69458", danger: "#B14A57",
       critical: "#A93E4F", high: "#C2716F", medium: "#C79A8D", low: "#B6A2A3",
       charts: ["#B56F79", "#562632", "#D9A3A8", "#C79A8D", "#6E9479", "#EFCFCF"],
@@ -159,7 +159,7 @@ export const THEMES: ThemeDef[] = [
     },
     dark: {
       bg: "#1D1416", sidebar: "#191113", card: "#281C1F", card2: "#322327", hover: "#3A292D",
-      fg: "#F5E6E7", muted: "#C9A9AD", subtle: "#8E7175", border: "#382A2D", borderStrong: "#4A373B",
+      fg: "#F5E6E7", muted: "#C9A9AD", subtle: "#9B8084", border: "#382A2D", borderStrong: "#4A373B",
       accent: "#D3929C", accentFg: "#1D1416", accentInk: "#E0A7AF",
       success: "#8FB89A", warning: "#DDB07A", danger: "#E07A87",
       critical: "#E06F80", high: "#DD9790", medium: "#CFAE9F", low: "#9C8789",
@@ -177,7 +177,7 @@ export const THEMES: ThemeDef[] = [
     native: "dark",
     light: {
       bg: "#F3F1EF", sidebar: "#ECE9E6", card: "#FBFAF9", card2: "#E8E4E1", hover: "#E2DDD9",
-      fg: "#26222A", muted: "#625B66", subtle: "#9A939D", border: "#E0DBD7", borderStrong: "#CEC7C2",
+      fg: "#26222A", muted: "#625B66", subtle: "#716B75", border: "#E0DBD7", borderStrong: "#CEC7C2",
       accent: "#8C3C50", accentFg: "#FFFFFF", accentInk: "#80354A",
       success: "#5D8A6E", warning: "#B98940", danger: "#A8384D",
       critical: "#A33449", high: "#B9654F", medium: "#9C7E86", low: "#A39CA3",
@@ -187,12 +187,12 @@ export const THEMES: ThemeDef[] = [
     },
     dark: {
       bg: "#161518", sidebar: "#121114", card: "#1F1D22", card2: "#28252B", hover: "#2E2B32",
-      fg: "#F1EBE3", muted: "#ADA59C", subtle: "#746D69", border: "#2D2A31", borderStrong: "#3C3841",
-      accent: "#A9506A", accentFg: "#FFF6F2", accentInk: "#D07F95",
+      fg: "#F1EBE3", muted: "#ADA59C", subtle: "#8A847F", border: "#2D2A31", borderStrong: "#3C3841",
+      accent: "#96475C", accentFg: "#FFF6F2", accentInk: "#D07F95",
       success: "#86B394", warning: "#D9A85F", danger: "#E06B7F",
       critical: "#E0647C", high: "#D9896A", medium: "#B9939D", low: "#7E7880",
       charts: ["#C4677F", "#E8D9C7", "#7E5A8C", "#D9A85F", "#86B394", "#5D5562"],
-      shadow: shadowDark, glow: "#A9506A33",
+      shadow: shadowDark, glow: "#96475C40",
       backdrop: "radial-gradient(900px 480px at 100% -10%, #A9506A1c, transparent 60%), radial-gradient(700px 400px at -10% 110%, #E8D9C70d, transparent 60%)",
     },
   },
@@ -205,9 +205,9 @@ export const THEMES: ThemeDef[] = [
     native: "light",
     light: {
       bg: "#F7FAFC", sidebar: "#EFF4F8", card: "#FFFFFF", card2: "#E8F0F7", hover: "#E2EBF3",
-      fg: "#2F3B4C", muted: "#5F6E80", subtle: "#98A6B5", border: "#DFE7EF", borderStrong: "#CBD7E3",
+      fg: "#2F3B4C", muted: "#5F6E80", subtle: "#677484", border: "#DFE7EF", borderStrong: "#CBD7E3",
       accent: "#7FA7CF", accentFg: "#0F2740", accentInk: "#3F6E9C",
-      success: "#5E9C8A", warning: "#C79A52", danger: "#C0626B",
+      success: "#5E9C8A", warning: "#C79A52", danger: "#AA5C66",
       critical: "#C0505E", high: "#D08A5E", medium: "#7FA7CF", low: "#A7B4C2",
       charts: ["#7FA7CF", "#2F3B4C", "#B6D0E8", "#5E9C8A", "#C79A52", "#D7E5F2"],
       shadow: shadowLight("#2A3F5A"), glow: "#7FA7CF26",
@@ -215,7 +215,7 @@ export const THEMES: ThemeDef[] = [
     },
     dark: {
       bg: "#121820", sidebar: "#0F141B", card: "#19212B", card2: "#202A36", hover: "#26313F",
-      fg: "#E2E8F0", muted: "#A0AEC0", subtle: "#6A7889", border: "#243040", borderStrong: "#334255",
+      fg: "#E2E8F0", muted: "#A0AEC0", subtle: "#7C8998", border: "#243040", borderStrong: "#334255",
       accent: "#8DB4DB", accentFg: "#0E1A27", accentInk: "#A6C6E6",
       success: "#7CC0AC", warning: "#DDB273", danger: "#E07C86",
       critical: "#E07080", high: "#E0A070", medium: "#8DB4DB", low: "#7A8899",
@@ -340,7 +340,8 @@ export function resolveTheme(opts: {
   const mode = opts.mode === "system" ? (opts.systemDark ? "dark" : "light") : opts.mode;
   let palette = { ...theme[mode] };
   if (opts.accent && hexToRgb(opts.accent)) {
-    const fgDark = luminance(opts.accent) > 0.45;
+    // Above this luminance dark text has the higher contrast ratio.
+    const fgDark = luminance(opts.accent) > 0.19;
     palette = {
       ...palette,
       accent: opts.accent,

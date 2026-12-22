@@ -54,7 +54,7 @@ export function byWeek(tasks: Task[], sessions: FocusSession[], weeks: number, w
   return Array.from({ length: weeks }, (_, i) => {
     const start = addWeeks(first, i);
     const end = endOfWeek(start, { weekStartsOn });
-    const due = tasks.filter((t) => t.dueDate && t.dueDate >= todayKey(start) && t.dueDate <= todayKey(end) && (isOpen(t) || isDone(t)));
+    const due = tasks.filter((t) => t.dueDate && t.dueDate >= todayKey(start) && t.dueDate <= todayKey(end < now ? end : now) && (isOpen(t) || isDone(t)));
     return {
       key: todayKey(start),
       label: format(start, "MMM d"),

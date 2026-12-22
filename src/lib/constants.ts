@@ -183,7 +183,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showQuote: true,
   weekStartsOn: 1,
   sidebarCollapsed: false,
-  taskColumns: ["course", "type", "due", "priority", "estimate", "status", "progress"],
+  taskColumns: ["course", "due", "priority", "estimate", "status", "progress"],
   taskView: "list",
   defaultTaskMinutes: 60,
   recent: [],

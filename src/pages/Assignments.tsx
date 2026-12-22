@@ -48,7 +48,7 @@ export function Assignments() {
             const files = resources.filter((r) => r.taskId === t.id).length;
             const done = isSubmitted({ a, t });
             return (
-              <article key={t.id} className="grid grid-cols-[minmax(0,1fr)_11rem_auto] items-center gap-6 px-6 py-[calc(1.05rem*var(--pad))] max-[1100px]:grid-cols-[minmax(0,1fr)_auto]">
+              <article key={t.id} className="grid grid-cols-[minmax(0,1fr)_11rem_16rem] items-center gap-6 px-6 py-[calc(1.05rem*var(--pad))] max-[1100px]:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0">
                   <button type="button" onClick={() => openTask(t.id)} className="max-w-full cursor-pointer truncate rounded-sm text-left text-[1rem] font-medium hover:underline hover:underline-offset-4">{t.title}</button>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.83rem] text-muted">
@@ -63,7 +63,7 @@ export function Assignments() {
                   <div className="mb-1.5 flex justify-between text-[0.78rem] text-muted tabular"><span>{t.progress}%</span>{c && <span>{c.done} of {c.total} steps</span>}</div>
                   <Progress value={t.progress} label={`Progress on ${t.title}`} />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-end gap-2">
                   {!done && isOpen(t) && <PriorityBadge p={prio.get(t.id)!} />}
                   <Button size="sm" icon={done ? undefined : Send} variant={done ? "ghost" : "secondary"} className={cn(!done && "ml-1")} onClick={() => void submitAssignment(t.id, !done)}>{done ? "Undo" : "Submit"}</Button>
                   <TaskMenu task={t} />

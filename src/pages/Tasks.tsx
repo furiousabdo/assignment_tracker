@@ -186,7 +186,7 @@ function ListView({ rows, selected, toggle, setAll, sort, sortBy }: { rows: Task
       <table className="w-full border-collapse text-left">
         <thead>
           <tr className="border-b border-border text-[0.78rem] text-subtle">
-            <th className="w-10 py-2.5 pl-4"><SelectBox label="Select all" checked={count === 0 ? false : count === rows.length ? true : "mixed"} onChange={() => setAll(count !== rows.length)} /></th>
+            <th className="py-2.5 pr-3.5 pl-4 align-middle"><SelectBox label="Select all" checked={count === 0 ? false : count === rows.length ? true : "mixed"} onChange={() => setAll(count !== rows.length)} /></th>
             <th className="py-2.5 pr-4 font-medium">Task</th>
             {ALL_TASK_COLUMNS.filter((c) => cols.includes(c.id)).map((c) => (
               <th key={c.id} className="py-2.5 pr-4 font-medium" aria-sort={sort.key === c.id ? (sort.dir === 1 ? "ascending" : "descending") : undefined}>
@@ -202,9 +202,9 @@ function ListView({ rows, selected, toggle, setAll, sort, sortBy }: { rows: Task
             const done = t.status === "completed";
             return (
               <tr key={t.id} onClick={() => openTask(t.id)} className={cn("row-h group cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-hover/50", selected.has(t.id) && "bg-accent-soft")}>
-                <td className="py-[calc(0.45rem*var(--pad))] pl-4"><SelectBox label={`Select ${t.title}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} /></td>
-                <td className="w-full max-w-0 min-w-52 pr-4">
-                  <span className="flex min-w-52 items-center gap-3">
+                <td className="py-[calc(0.45rem*var(--pad))] pr-3.5 pl-4 align-middle"><SelectBox label={`Select ${t.title}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} /></td>
+                <td className="w-full max-w-0 min-w-64 pr-4">
+                  <span className="flex min-w-60 items-center gap-3">
                     <CheckCircle checked={done} label={`Complete ${t.title}`} onChange={() => void toggleTaskComplete(t.id)} color={done ? undefined : priorityColor(prio.get(t.id)!.label)} />
                     <button type="button" onClick={(e) => { e.stopPropagation(); openTask(t.id); }} className={cn("min-w-0 cursor-pointer truncate rounded-sm text-left text-[0.92rem] font-medium", done && "text-subtle line-through")}>{t.title}</button>
                     {t.pinned && <Pin size={12} className="shrink-0 text-accent-ink" aria-label="Pinned" />}

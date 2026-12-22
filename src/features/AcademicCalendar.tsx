@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ComponentType } from "react";
 import { Calendar, dateFnsLocalizer, type CalendarProps, type EventProps, type View } from "react-big-calendar";
 import dndModule, { type EventInteractionArgs, type withDragAndDropProps } from "react-big-calendar/lib/addons/dragAndDrop";
-import { addDays, addHours, addMinutes, differenceInCalendarDays, endOfWeek, format, getDay, parse, startOfDay, startOfWeek } from "date-fns";
+import { addDays, addHours, addMinutes, differenceInCalendarDays, endOfDay, endOfWeek, format, getDay, min, parse, startOfDay, startOfWeek } from "date-fns";
 import { enUS } from "date-fns/locale";
 import { Check, ChevronLeft, ChevronRight, Flag, FolderKanban, GraduationCap, Repeat } from "lucide-react";
 import "react-big-calendar/lib/css/react-big-calendar.css";
@@ -76,7 +76,7 @@ export function AcademicCalendar({ only }: { only?: "tasks" }) {
       const at = parseDay(t.dueDate, t.dueTime);
       if (!at) continue;
       const done = t.status === "completed";
-      out.push({ id: `task:${t.id}`, kind: "task", targetId: t.id, title: t.title, start: at, end: t.dueTime ? addMinutes(at, 30) : at, allDay: !t.dueTime, color: color(t.courseId, TYPE_COLORS[t.type]), done, soon: !done && soon(t.dueDate), meta: "Due", repeats: t.recurrence !== "none" });
+      out.push({ id: `task:${t.id}`, kind: "task", targetId: t.id, title: t.title, start: at, end: t.dueTime ? min([addMinutes(at, 30), endOfDay(at)]) : at, allDay: !t.dueTime, color: color(t.courseId, TYPE_COLORS[t.type]), done, soon: !done && soon(t.dueDate), meta: "Due", repeats: t.recurrence !== "none" });
     }
     if (!only) {
       for (const p of s.projects) {

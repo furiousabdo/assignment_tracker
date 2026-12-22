@@ -74,7 +74,9 @@ function Workspace() {
   const Current = PAGES[route.page];
   // Notes switch inside the page; everything else is a new screen.
   const key = route.page === "notes" || route.page === "settings" ? route.page : `${route.page}/${route.id ?? ""}`;
-  useEffect(() => main.current?.scrollTo({ top: 0 }), [key]);
+  useEffect(() => {
+    main.current?.scrollTo({ top: 0 });
+  }, [key]);
   return (
     <div className="flex h-full bg-bg">
       <Sidebar />

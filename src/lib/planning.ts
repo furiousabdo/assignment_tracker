@@ -77,7 +77,7 @@ export function examAdvice(exam: Exam, topics: ExamTopic[], courseName?: string,
   const tone: ExamAdvice["tone"] = daysLeft <= 3 || perDay >= 3 ? "urgent" : perDay >= 2 || daysLeft <= 7 ? "steady" : "calm";
   const lead = daysLeft === 0 ? `Your ${name} is today.` : `You have ${plural(daysLeft, "day")} until your ${name}.`;
   const topicsLine = `${remaining === 1 ? "One topic remains" : `${numberWord(remaining)} topics remain`} incomplete.`;
-  const pace = daysLeft === 0 ? "Focus on a quick review of the highest-weight topics." : `Cover about ${plural(perDay, "topic")} a day to finish with time to spare.`;
+  const pace = daysLeft === 0 ? "Focus on a quick review of the highest-weight topics." : studyDays >= remaining * 2 ? `One topic every ${Math.floor(studyDays / remaining)} days keeps you on track.` : `Cover about ${plural(perDay, "topic")} a day to be ready in time.`;
   return { daysLeft, remaining, total, progress, tone, message: `${lead} ${topicsLine} ${pace}`, perDay };
 }
 
@@ -104,7 +104,8 @@ export function buildRevisionPlan(exam: Exam, topics: ExamTopic[], now = new Dat
   const studyDays = Math.max(1, daysLeft - 1 > 0 ? daysLeft - 1 : 1);
   const slots: RevisionSlot[] = [];
   const perDay = Math.ceil(open.length / studyDays);
-  for (let i = 0; i < studyDays && open.length; i++) {
+  const gap = Math.max(1, Math.floor(studyDays / Math.ceil(open.length / perDay)));
+  for (let i = 0; i < studyDays && open.length; i += gap) {
     const chunk = open.splice(0, perDay);
     slots.push({ date: format(addDays(now, i), "yyyy-MM-dd"), topics: chunk });
   }
