@@ -10,3 +10,4 @@ src-tauri/gen/schemas
 *.log
 test-results
 screenshots-tmp
+*.msix
