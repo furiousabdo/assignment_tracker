@@ -174,6 +174,16 @@ describe("export and restore", () => {
   });
 });
 
+describe("changing the look", () => {
+  it("switches a saved theme between light and dark, and leaves the saved one alone", async () => {
+    const t = await d.saveThemeConfig({ name: "Mine", base: "vanilla", mode: "light", overrides: { accent: "#336699", radius: 4 } });
+    await d.updateSettings({ customThemeId: t.id, mode: "light" });
+    await d.restyle({ mode: "dark" });
+    expect(d.useData.getState().settings).toMatchObject({ mode: "dark", customThemeId: null, themeId: "vanilla", accent: "#336699", radius: 4 });
+    expect(d.useData.getState().themeConfigs.find((x) => x.id === t.id)).toEqual(t);
+  });
+});
+
 describe("calendar", () => {
   it("shows an event on every day it covers", () => {
     const at = (x: string) => new Date(`2026-03-${x}`);

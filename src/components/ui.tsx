@@ -315,7 +315,7 @@ export function SelectBox({ checked, onChange, label }: { checked: boolean | "mi
   );
 }
 
-export function Segmented<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; icon?: LucideIcon }[]; label: string; className?: string }) {
+export function Segmented<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T, pressed: HTMLElement) => void; options: { value: T; label: string; icon?: LucideIcon }[]; label: string; className?: string }) {
   return (
     <RadioGroup label={label} className={cn("no-bar inline-flex max-w-full overflow-x-auto rounded-md bg-card-2 p-[3px]", className)}>
       {options.map((o) => (
@@ -325,7 +325,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
           role="radio"
           aria-checked={value === o.value}
           tabIndex={value === o.value ? 0 : -1}
-          onClick={() => onChange(o.value)}
+          onClick={(e) => onChange(o.value, e.currentTarget)}
           className={cn(
             "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-[0.82rem] phone:h-9 phone:flex-1 phone:justify-center phone:text-[0.87rem] font-medium whitespace-nowrap text-muted transition-colors hover:text-fg",
             value === o.value && "bg-card text-fg shadow-sm",

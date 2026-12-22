@@ -11,6 +11,7 @@ import { APP_VERSION } from "@/lib/constants";
 import { ALERTS, notificationPermission, requestNotificationPermission, type NotifyPermission } from "@/lib/native";
 import { cn, fromNow, modKey } from "@/lib/utils";
 import { clearNotifications, markAllNotificationsRead, markNotificationRead, updateSettings, useData } from "@/store/data";
+import { switchMode } from "@/theme/switchMode";
 import { useClock } from "@/store/clock";
 import { PHASE_LABEL, useTimer } from "@/store/timer";
 import { useUI, type Page } from "@/store/ui";
@@ -117,8 +118,9 @@ export function Sidebar() {
           <IconButton
             icon={modeIcon}
             tipSide="right"
+            data-mode-button
             label={`Mode: ${settings.mode}. Click to change`}
-            onClick={() => void updateSettings({ mode: settings.mode === "light" ? "dark" : settings.mode === "dark" ? "system" : "light" })}
+            onClick={(e) => switchMode(settings.mode === "light" ? "dark" : settings.mode === "dark" ? "system" : "light", e.currentTarget)}
           />
         </div>
         <Tip label="Profile and preferences" side="right">
