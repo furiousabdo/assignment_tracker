@@ -18,6 +18,11 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint id);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
@@ -88,5 +93,21 @@ ClickButton Minimize
 Check ([Win]::IsIconic($handle)) "minimize button"
 [Win]::ShowWindow($handle, 9) | Out-Null; Start-Sleep 1
 
+function Owner([IntPtr]$h) {
+  $id = [uint32]0; [Win]::GetWindowThreadProcessId($h, [ref]$id) | Out-Null
+  "$((Get-Process -Id $id -ErrorAction SilentlyContinue).ProcessName)"
+}
+# Found before the click, because the window is gone after it.
+$c = Client
+$point = New-Object Win+POINT; $point.X = $c.Left + $c.Width - $buttons.Close; $point.Y = $c.Top + 33
+$target = Owner ([Win]::GetAncestor([Win]::WindowFromPoint($point), 2))
+$front = Owner ([Win]::GetForegroundWindow())
 ClickButton Close
-Check ($process.WaitForExit(8000)) "close button"
+$closed = $process.WaitForExit(8000)
+if (-not $closed) {
+  # Tells a click that never arrived from an app that is slow, or stuck, on exit.
+  $visible = [Win]::IsWindowVisible($handle)
+  $late = $process.WaitForExit(20000)
+  Write-Host "::notice title=Close button::Under the pointer: $target. In front: $front. Window still visible after 8 s: $visible. Exited within 28 s: $late."
+}
+Check $closed "close button"
