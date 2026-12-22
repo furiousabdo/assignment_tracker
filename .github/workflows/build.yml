@@ -3,9 +3,9 @@ name: Build STUDIÉ
 on:
   push:
     branches: ["main", "claude/**"]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", ".github/workflows/scan.yml"]
   pull_request:
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", ".github/workflows/scan.yml"]
   workflow_dispatch:
 
 permissions:
@@ -42,6 +42,11 @@ jobs:
           Copy-Item (Get-ChildItem "$bundle/msi/*.msi").FullName installers/STUDIE-Windows-x64.msi
       - uses: actions/upload-artifact@v7
         with: { name: STUDIE-Windows, path: installers, if-no-files-found: error }
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: |
+          try { ./scripts/scan.ps1 -Path installers }
+          catch { Write-Output "::error title=Microsoft Defender::$_"; throw }
       - name: Install, launch and check the database is created
         shell: pwsh
         run: |

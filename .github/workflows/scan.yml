@@ -1,0 +1,30 @@
+name: Scan the published installers
+
+# Scans the latest release again as new virus definitions come out.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+  push:
+    paths: [".github/workflows/scan.yml", "scripts/scan.ps1"]
+
+permissions:
+  contents: read
+
+jobs:
+  defender:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the latest release
+        shell: pwsh
+        run: gh release download --dir published
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: |
+          # Also unpack the installer, so the app inside is scanned on its own.
+          7z x -y "-opublished/unpacked" published/STUDIE-Windows-x64-setup.exe | Out-Null
+          try { ./scripts/scan.ps1 -Path published }
+          catch { Write-Output "::error title=Microsoft Defender::$_"; throw }
