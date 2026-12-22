@@ -91,11 +91,31 @@ jobs:
       - name: Install and launch the Microsoft Store version
         shell: pwsh
         run: |
-          try { ./store/test-msix.ps1 -Package store-package/STUDIE-Store-x64.msix -Screenshot "$PWD/windows-store.png" }
+          try { ./store/test-msix.ps1 -Package store-package/STUDIE-Store-x64.msix -Screenshot "$PWD/windows-store.png" -Certify }
           catch { Write-Output "::error title=MSIX launch test::$_"; throw }
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: screenshot-store, path: windows-store.png, if-no-files-found: ignore }
+
+  # Keeps the package for the current version in a draft release, which only people
+  # who can edit the repository see. It is unsigned, so it is only useful for
+  # uploading to Partner Center.
+  store-draft:
+    needs: store
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: STUDIE-Store, path: package }
+      - run: |
+          tag="store-v$(jq -r .version package.json)"
+          gh release view "$tag" > /dev/null 2>&1 || gh release create "$tag" --draft --title "Microsoft Store package ${tag#store-v}" --notes "Upload this file in Partner Center. Leave this release as a draft: the package can't be installed directly."
+          gh release upload "$tag" package/STUDIE-Store-x64.msix --clobber
 
   # Intel Macs build both architectures. The launch test then runs on each kind of Mac.
   macos:

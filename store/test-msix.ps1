@@ -1,7 +1,10 @@
 # Installs the Store package on this computer with a throwaway certificate, opens
 # it, and checks that it keeps running and creates its database. Meant for CI:
 # run it as administrator, on a machine you don't mind changing.
-param([Parameter(Mandatory)][string]$Package, [string]$Screenshot)
+#
+# -Certify also runs the Windows App Certification Kit, which covers part of what
+# the Store checks. Its findings are reported, but don't fail the test.
+param([Parameter(Mandatory)][string]$Package, [string]$Screenshot, [switch]$Certify)
 $ErrorActionPreference = "Stop"
 
 $identity = Get-Content "$PSScriptRoot/identity.json" -Raw -Encoding utf8 | ConvertFrom-Json
@@ -45,6 +48,27 @@ try {
 
   $process | Stop-Process -Force
   Remove-AppxPackage $app.PackageFullName
+
+  if ($Certify) {
+    $kit = "${env:ProgramFiles(x86)}/Windows Kits/10/App Certification Kit/appcert.exe"
+    $report = Join-Path ([IO.Path]::GetTempPath()) "studie-certification.xml"
+    Remove-Item $report -ErrorAction SilentlyContinue
+    if (Test-Path $kit) {
+      & $kit reset | Out-Null
+      & $kit test -appxpackagepath $signed -reportoutputpath $report | Out-Host
+    }
+    if (Test-Path $report) {
+      $xml = [xml](Get-Content $report -Raw)
+      $tests = $xml.SelectNodes("//TEST")
+      $open = $tests | Where-Object { $_.RESULT.InnerText.Trim() -ne "PASS" } | ForEach-Object {
+        $why = ($_.SelectNodes(".//MESSAGE") | ForEach-Object { $_.TEXT }) -join "; "
+        "$($_.NAME) (optional: $($_.OPTIONAL)): $($_.RESULT.InnerText.Trim()). $why"
+      }
+      Write-Host "::notice title=Certification kit::Overall $($xml.REPORT.OVERALL_RESULT), $($tests.Count) tests. $($open -join ' | ')"
+    } else {
+      Write-Host "::warning title=Certification kit::It did not produce a report on this machine."
+    }
+  }
 } finally {
   $trusted, $cert | ForEach-Object { Remove-Item $_.PSPath -ErrorAction SilentlyContinue }
 }
