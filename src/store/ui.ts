@@ -90,6 +90,8 @@ interface UIState {
   toasts: Toast[];
   toast: (t: Omit<Toast, "id">) => string;
   dismissToast: (id: string) => void;
+  /** Keeps messages on screen while someone is reading them or reaching for a button. */
+  holdToasts: (hold: boolean) => void;
 
   confirm: ConfirmRequest | null;
   ask: (r: Omit<ConfirmRequest, "resolve">) => Promise<boolean>;
@@ -98,6 +100,9 @@ interface UIState {
   celebration: { id: number; message: string } | null;
   celebrate: (message: string) => void;
 }
+
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+const lifetime = (t: Omit<Toast, "id">) => t.duration ?? (t.action ? 7000 : 3800);
 
 export const useUI = create<UIState>((set, get) => ({
   route: { page: "dashboard" },
@@ -140,11 +145,20 @@ export const useUI = create<UIState>((set, get) => ({
   toast: (t) => {
     const id = uid();
     set({ toasts: [...get().toasts.slice(-3), { ...t, id }] });
-    const ms = t.duration ?? (t.action ? 7000 : 3800);
-    setTimeout(() => get().dismissToast(id), ms);
+    timers.set(id, setTimeout(() => get().dismissToast(id), lifetime(t)));
     return id;
   },
-  dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
+  dismissToast: (id) => {
+    clearTimeout(timers.get(id));
+    timers.delete(id);
+    set({ toasts: get().toasts.filter((t) => t.id !== id) });
+  },
+  holdToasts: (hold) => {
+    for (const t of get().toasts) {
+      clearTimeout(timers.get(t.id));
+      if (!hold) timers.set(t.id, setTimeout(() => get().dismissToast(t.id), lifetime(t)));
+    }
+  },
 
   confirm: null,
   ask: (r) =>

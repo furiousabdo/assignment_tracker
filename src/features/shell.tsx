@@ -11,6 +11,7 @@ import { APP_VERSION } from "@/lib/constants";
 import { ALERTS, notificationPermission, requestNotificationPermission, type NotifyPermission } from "@/lib/native";
 import { cn, fromNow, modKey } from "@/lib/utils";
 import { clearNotifications, markAllNotificationsRead, markNotificationRead, updateSettings, useData } from "@/store/data";
+import { useClock } from "@/store/clock";
 import { PHASE_LABEL, useTimer } from "@/store/timer";
 import { useUI, type Page } from "@/store/ui";
 import { THEMES } from "@/theme/themes";
@@ -77,7 +78,7 @@ export function Sidebar() {
   const modeIcon = settings.mode === "dark" ? Moon : settings.mode === "light" ? Sun : SunMoon;
 
   return (
-    <aside className={cn("flex h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200", collapsed ? "w-[4.2rem]" : "w-[15.2rem]")}>
+    <aside aria-label="Sidebar" className={cn("flex h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200", collapsed ? "w-[4.2rem]" : "w-[15.2rem]")}>
       <div data-tauri-drag-region="deep" className={cn("flex h-[4.2rem] items-center gap-2.5 px-4", collapsed && "justify-center px-0")}>
         <button type="button" onClick={() => navigate("dashboard")} aria-label="STUDIÉ, go to dashboard" className="flex cursor-pointer items-center gap-2.5 rounded-md">
           <LogoMark size={29} />
@@ -96,7 +97,7 @@ export function Sidebar() {
             align="start"
             label="Theme"
             trigger={
-              <button type="button" aria-label="Choose theme" className={cn("flex h-9 flex-1 cursor-pointer items-center gap-3 rounded-md px-2.5 text-[0.89rem] text-muted hover:bg-hover hover:text-fg", collapsed && "w-full justify-center px-0")}>
+              <button type="button" aria-label={`${THEMES.find((t) => t.id === settings.themeId)?.name ?? ""}, choose theme`} className={cn("flex h-9 flex-1 cursor-pointer items-center gap-3 rounded-md px-2.5 text-[0.89rem] text-muted hover:bg-hover hover:text-fg", collapsed && "w-full justify-center px-0")}>
                 <Palette size={17} strokeWidth={1.7} aria-hidden />
                 {!collapsed && <span className="truncate">{THEMES.find((t) => t.id === settings.themeId)?.name}</span>}
               </button>
@@ -123,13 +124,13 @@ export function Sidebar() {
         <Tip label="Profile and preferences" side="right">
           <button
             type="button"
-            aria-label="Profile and preferences"
+            aria-label={`${settings.name || "Your profile"} v${APP_VERSION}, profile and preferences`}
             onClick={() => navigate("settings", null, "general")}
             className={cn("flex h-9 w-full cursor-pointer items-center gap-3 rounded-md px-2.5 text-[0.89rem] text-muted hover:bg-hover hover:text-fg", collapsed && "justify-center px-0")}
           >
             <CircleUser size={17} strokeWidth={1.7} aria-hidden />
             {!collapsed && <span className="flex-1 truncate text-left">{settings.name || "Your profile"}</span>}
-            {!collapsed && <span className="text-[0.72rem] text-subtle tabular">v{APP_VERSION}</span>}
+            {!collapsed && <span className="text-[0.72rem] text-muted tabular">v{APP_VERSION}</span>}
           </button>
         </Tip>
         {collapsed && <p className="pt-1 text-center text-[0.65rem] text-subtle tabular">v{APP_VERSION}</p>}
@@ -145,8 +146,9 @@ export function TopBar() {
   const collapsed = useData((s) => s.settings.sidebarCollapsed);
   const timer = useTimer();
   const secs = Math.ceil(timer.remainingMs / 1000);
+  useClock((s) => s.day);
   return (
-    <div data-topbar data-tauri-drag-region="deep" className="flex h-[4.2rem] shrink-0 items-center gap-2 border-b border-border pr-[calc(1.25rem+var(--controls-w))] pl-5">
+    <header data-topbar data-tauri-drag-region="deep" className="flex h-[4.2rem] shrink-0 items-center gap-2 border-b border-border pr-[calc(1.25rem+var(--controls-w))] pl-5">
       <IconButton icon={PanelLeft} label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => void updateSettings({ sidebarCollapsed: !collapsed })} className="max-[1059px]:hidden" />
       <IconButton icon={ChevronLeft} label="Back" disabled={!ui.history.length} onClick={ui.back} />
       <button
@@ -173,7 +175,7 @@ export function TopBar() {
       <Button variant="primary" icon={Plus} onClick={() => ui.openQuickAdd()} className="ml-1">
         Quick add
       </Button>
-    </div>
+    </header>
   );
 }
 
@@ -254,8 +256,9 @@ export function NotificationCenter() {
 export function Toasts() {
   const toasts = useUI((s) => s.toasts);
   const dismiss = useUI((s) => s.dismissToast);
+  const hold = useUI((s) => s.holdToasts);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed bottom-5 phone:bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--kb))] left-1/2 z-[100] flex w-[min(27rem,92vw)] -translate-x-1/2 flex-col gap-2">
+    <div aria-live="polite" onMouseEnter={() => hold(true)} onMouseLeave={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)} className="pointer-events-none fixed bottom-5 phone:bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--kb))] left-1/2 z-[100] flex w-[min(27rem,92vw)] -translate-x-1/2 flex-col gap-2">
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
           <motion.div

@@ -1,8 +1,7 @@
-import { useMemo } from "react";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { lazy, Suspense, useMemo } from "react";
 import { format, getDayOfYear, subWeeks } from "date-fns";
 import { ClipboardList, FileText, FolderKanban, GraduationCap, NotebookPen, Sunrise, Timer } from "lucide-react";
-import { axis, ChartTip, Figure } from "@/components/charts";
+import { Figure } from "@/components/charts";
 import { Button, EmptyState, LinkButton, PageHeader, Progress, SectionTitle } from "@/components/ui";
 import { NextUp } from "@/features/NextUp";
 import { CourseTag, TaskRow } from "@/features/task-parts";
@@ -14,6 +13,8 @@ import { useData } from "@/store/data";
 import { usePriorities } from "@/store/selectors";
 import { startTimer } from "@/store/timer";
 import { useUI } from "@/store/ui";
+
+const WeekCharts = lazy(() => import("@/features/WeekCharts"));
 
 const TYPE = { task: "", project: "Project deadline", milestone: "Milestone", exam: "Exam" } as const;
 
@@ -31,8 +32,9 @@ export function Dashboard() {
       .sort((a, b) => {
         const pa = prio.get(a.id)!;
         const pb = prio.get(b.id)!;
+        const late = (t: typeof a) => Number(isOverdue(t));
         const manual = (p: typeof pa) => (p.manual ? PRIORITY_RANK[p.label] * 25 : p.score);
-        return Number(b.pinned) - Number(a.pinned) || Number(b.plannedFor === today) - Number(a.plannedFor === today) || manual(pb) - manual(pa);
+        return Number(b.pinned) - Number(a.pinned) || late(b) - late(a) || Number(b.plannedFor === today) - Number(a.plannedFor === today) || manual(pb) - manual(pa);
       })
       .slice(0, 6);
   }, [open, prio]);
@@ -84,23 +86,7 @@ export function Dashboard() {
             <SectionTitle action={<LinkButton onClick={() => navigate("analytics")}>Analytics</LinkButton>}>This week</SectionTitle>
             <div className="surface pad">
               {days.some((d) => d.completed || d.minutes) ? (
-                <div className="grid gap-6 md:grid-cols-2">
-                  {([["completed", "Tasks completed", "var(--chart-1)"], ["minutes", "Focus minutes", "var(--chart-2)"]] as const).map(([key, label, color]) => (
-                    <figure key={key}>
-                      <figcaption className="mb-2 text-[0.84rem] text-muted">{label}</figcaption>
-                      <ResponsiveContainer width="100%" height={150}>
-                        <BarChart data={days} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
-                          <XAxis dataKey="label" {...axis} />
-                          <YAxis allowDecimals={false} {...axis} />
-                          <Tooltip cursor={{ fill: "var(--hover)", opacity: 0.6 }} content={<ChartTip format={(v) => (key === "minutes" ? `${v} min` : plural(v, "task"))} />} />
-                          <Bar dataKey={key} name={label} radius={[3, 3, 0, 0]} maxBarSize={26} isAnimationActive={false}>
-                            {days.map((d) => <Cell key={d.key} fill={color} fillOpacity={d.key === todayKey() ? 1 : 0.6} />)}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </figure>
-                  ))}
-                </div>
+                <Suspense fallback={<div className="h-[11.4rem] phone:h-[24.3rem]" />}><WeekCharts days={days} /></Suspense>
               ) : <EmptyState compact art="chart" title="The week is just starting" description="Finish a task or a focus session and it shows up here." />}
             </div>
           </section>

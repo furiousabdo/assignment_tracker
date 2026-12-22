@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import initSqlJs from "sql.js";
 import * as d from "@/store/data";
 import { useUI } from "@/store/ui";
+import { daysOf } from "@/features/PhoneMonth";
+import { todayKey } from "@/lib/utils";
 import { wrapSqlJs } from "./driver";
 import { migrate } from "./migrations";
 import * as repo from "./repo";
@@ -73,11 +75,54 @@ describe("tasks", () => {
     expect(s().tasks.find((q) => q.id === t.id)).toMatchObject({ progress: 50, status: "in_progress", completedAt: null });
   });
   it("creates the next occurrence of a recurring task once", async () => {
-    const t = await d.addTask({ title: "Weekly", dueDate: "2026-06-12", recurrence: "weekly" }, { subtasks: ["x"], assignment: true });
+    const t = await d.addTask({ title: "Weekly", dueDate: "2126-06-12", recurrence: "weekly" }, { subtasks: ["x"], assignment: true });
     await d.updateTask(t.id, { status: "completed" });
     const next = s().tasks.filter((x) => x.id !== t.id);
-    expect(next).toMatchObject([{ dueDate: "2026-06-19", status: "not_started", recurrence: "weekly" }]);
+    expect(next).toMatchObject([{ dueDate: "2126-06-19", status: "not_started", recurrence: "weekly" }]);
     expect(s().assignments.some((a) => a.taskId === next[0].id && !a.submittedAt)).toBe(true);
+  });
+  it("doesn't repeat a task twice when it is reopened, archived or restored", async () => {
+    const t = await d.addTask({ title: "Weekly", dueDate: "2126-06-12", recurrence: "weekly" });
+    await d.updateTask(t.id, { status: "completed" });
+    await d.toggleTaskComplete(t.id);
+    await d.toggleTaskComplete(t.id);
+    await d.archiveTask(t.id);
+    await d.unarchiveTask(t.id);
+    expect(s().tasks.filter((x) => x.id !== t.id)).toHaveLength(1);
+  });
+  it("schedules the next date in the future when a repeating task is finished late", async () => {
+    const t = await d.addTask({ title: "Weekly", dueDate: "2020-01-06", recurrence: "weekly" });
+    await d.updateTask(t.id, { status: "completed" });
+    const next = s().tasks.find((x) => x.id !== t.id)!;
+    expect(next.dueDate! >= todayKey()).toBe(true);
+    expect(new Date(`${next.dueDate}T12:00`).getDay()).toBe(1);
+  });
+  it("undoes finishing a repeating task, including the copy it made", async () => {
+    const t = await d.addTask({ title: "Weekly", dueDate: "2126-06-12", recurrence: "weekly", progress: 40, status: "under_review" });
+    await d.toggleTaskComplete(t.id);
+    expect(s().tasks).toHaveLength(2);
+    await (useUI.getState().toasts.at(-1)!.action!.onClick() as unknown as Promise<void>);
+    expect(s().tasks).toMatchObject([{ id: t.id, status: "under_review", progress: 40, completedAt: null }]);
+    await d.reload();
+    expect(s().tasks).toMatchObject([{ id: t.id, status: "under_review", progress: 40, completedAt: null }]);
+  });
+  it("undoes a bulk change", async () => {
+    const [a, b] = [await d.addTask({ title: "A", dueDate: "2126-01-01" }), await d.addTask({ title: "B" })];
+    await d.bulkUpdateTasks([a.id, b.id], { dueDate: "2126-02-02" });
+    await (useUI.getState().toasts.at(-1)!.action!.onClick() as unknown as Promise<void>);
+    expect(s().tasks.map((t) => t.dueDate)).toEqual(["2126-01-01", null]);
+  });
+  it("keeps the finish date when finished work leaves the archive", async () => {
+    const t = await d.addTask({ title: "Old", status: "completed", completedAt: "2026-01-05T10:00:00.000Z", progress: 100 });
+    await d.archiveTask(t.id);
+    await d.unarchiveTask(t.id);
+    expect(s().tasks[0]).toMatchObject({ status: "completed", completedAt: "2026-01-05T10:00:00.000Z" });
+  });
+  it("goes back to the earlier status when reopened", async () => {
+    const t = await d.addTask({ title: "T", status: "under_review" });
+    await d.toggleTaskComplete(t.id);
+    await d.toggleTaskComplete(t.id);
+    expect(s().tasks[0].status).toBe("under_review");
   });
   it("duplicates an assignment with its own submission record", async () => {
     const t = await d.addTask({ title: "Essay" }, { assignment: { gradeWeight: 20 } });
@@ -126,5 +171,14 @@ describe("export and restore", () => {
     expect(s().tasks.map((t) => t.title)).toEqual(["Keep me"]);
     expect(() => repo.validateSnapshot({ hello: 1 })).toThrow(/not a STUDIÉ backup/);
     expect(() => repo.validateSnapshot({ ...bad, schemaVersion: 99 })).toThrow(/newer version/);
+  });
+});
+
+describe("calendar", () => {
+  it("shows an event on every day it covers", () => {
+    const at = (x: string) => new Date(`2026-03-${x}`);
+    expect(daysOf({ start: at("10T22:00"), end: at("12T09:00"), allDay: false })).toEqual(["2026-03-10", "2026-03-11", "2026-03-12"]);
+    expect(daysOf({ start: at("10T22:00"), end: at("11T00:00"), allDay: false })).toEqual(["2026-03-10"]);
+    expect(daysOf({ start: at("10T00:00"), end: at("10T00:00"), allDay: true })).toEqual(["2026-03-10"]);
   });
 });

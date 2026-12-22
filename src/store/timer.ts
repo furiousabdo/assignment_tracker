@@ -135,16 +135,20 @@ export async function skipTimer() {
 }
 
 // Phones often close a web app while the screen is locked, so the browser version
-// remembers the timer and picks it up again. The desktop app keeps running.
+// remembers the timer and lets it run on. On a computer, closing the window means
+// you stopped, so the desktop app comes back paused where it was.
 
 const SAVED = "studie-timer";
 
 /** Restores the timer once the data is loaded. Finishes it if its time has passed. */
 export function restoreTimer() {
-  if (isTauri()) return;
+  const desktop = isTauri();
+  let savedAt = 0;
   const stop = useTimer.subscribe((s, prev) => {
-    // Ticks only change the time left, which `endAt` already implies.
-    if (s.status === prev.status && s.endAt === prev.endAt && s.phase === prev.phase && s.taskId === prev.taskId && s.projectId === prev.projectId) return;
+    // Ticks only change the time left, which `endAt` already implies. The desktop app notes it every few seconds.
+    const due = desktop && s.status === "running" && Date.now() - savedAt > 5000;
+    if (!due && s.status === prev.status && s.endAt === prev.endAt && s.phase === prev.phase && s.taskId === prev.taskId && s.projectId === prev.projectId) return;
+    savedAt = Date.now();
     try {
       if (s.status === "idle") localStorage.removeItem(SAVED);
       else localStorage.setItem(SAVED, JSON.stringify(s));
@@ -155,6 +159,7 @@ export function restoreTimer() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED) ?? "null") as TimerState | null;
     if (saved && saved.status !== "idle" && saved.phase in PHASE_LABEL && get().status === "idle") {
+      if (desktop) saved.status = "paused";
       set(saved);
       if (saved.status === "running") {
         interval ??= setInterval(tick, 250);

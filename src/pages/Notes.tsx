@@ -119,8 +119,8 @@ function Editor({ note: n }: { note: Note }) {
       </div>
       <footer className="grid shrink-0 grid-cols-3 gap-3 border-t border-border px-4 py-3 phone:grid-cols-1 phone:gap-2">
         <CourseSelect size="sm" value={n.courseId} onChange={(courseId) => void updateNote(n.id, { courseId })} />
-        <ProjectSelect value={n.projectId} onChange={(projectId) => void updateNote(n.id, { projectId })} />
-        <Select label="Linked task" noneLabel="No linked task" value={tasks.some((t) => t.id === n.taskId) ? n.taskId : null} onChange={(taskId) => void updateNote(n.id, { taskId })} options={tasks.filter((t) => t.status !== "archived" || t.id === n.taskId).map((t) => ({ value: t.id, label: t.title }))} />
+        <ProjectSelect size="sm" value={n.projectId} onChange={(projectId) => void updateNote(n.id, { projectId })} />
+        <Select size="sm" label="Linked task" noneLabel="No linked task" value={tasks.some((t) => t.id === n.taskId) ? n.taskId : null} onChange={(taskId) => void updateNote(n.id, { taskId })} options={tasks.filter((t) => t.status !== "archived" || t.id === n.taskId).map((t) => ({ value: t.id, label: t.title }))} />
         <div className="col-span-3 phone:col-span-1 flex items-center justify-between gap-4"><TagPicker value={tagIds} onChange={(ids) => void setNoteTags(n.id, ids)} /><span className="text-[0.77rem] whitespace-nowrap text-subtle">{n.taskId && <button type="button" className="mr-3 cursor-pointer text-accent-ink hover:underline" onClick={() => openTask(n.taskId)}>Open task</button>}{plural(words, "word")}, saved</span></div>
       </footer>
     </article>

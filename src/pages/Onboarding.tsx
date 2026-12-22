@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
-import { Button, Field, FieldGroup, Input } from "@/components/ui";
+import { Button, Field, FieldGroup, Input, RadioGroup } from "@/components/ui";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ThemeCard } from "@/features/ThemeCard";
 import { InstallSteps, useCanInstall } from "@/features/mobile";
@@ -68,7 +68,7 @@ export function Onboarding() {
           <p className="mt-4 max-w-[54ch] text-[1.02rem] leading-relaxed text-muted">{TITLES[step][1]}</p>
           <div className="mt-8">
             {step === "name" && <Input autoFocus aria-label="Your name" value={name} maxLength={60} placeholder="Your name" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void next()} className="h-12 max-w-sm text-[1.05rem]" />}
-            {step === "theme" && <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-4 md:grid-cols-3">{THEMES.map((t) => <ThemeCard key={t.id} theme={t} mode={t.native} selected={s.themeId === t.id} onSelect={() => void updateSettings({ themeId: t.id, mode: t.native })} />)}</div>}
+            {step === "theme" && <RadioGroup label="Theme" className="grid grid-cols-2 gap-4 md:grid-cols-3">{THEMES.map((t) => <ThemeCard key={t.id} theme={t} mode={t.native} selected={s.themeId === t.id} onSelect={() => void updateSettings({ themeId: t.id, mode: t.native })} />)}</RadioGroup>}
             {step === "courses" && (
               <div className="max-w-xl space-y-2.5">
                 {existing.map((c) => <p key={c.id} className="flex items-center gap-2.5 text-[0.94rem]"><span className="size-2.5 rounded-full" style={{ background: c.color }} />{c.name}</p>)}

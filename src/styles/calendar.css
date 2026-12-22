@@ -22,8 +22,8 @@
   padding: 2px 6px 2px 9px !important;
   font-size: 0.8rem;
 }
-.rbc-event:hover { background: color-mix(in oklab, var(--ev) 28%, var(--card)) !important; }
-.rbc-event.is-exam { background: var(--ev) !important; color: #fff !important; }
+.rbc-event:not(.is-exam):hover { background: color-mix(in oklab, var(--ev) 28%, var(--card)) !important; }
+.rbc-event.is-exam { background: color-mix(in oklab, var(--ev) 89%, #000) !important; color: #fff !important; }
 .rbc-event.is-soon { outline: 1px solid color-mix(in oklab, var(--ev) 70%, transparent); outline-offset: -1px; font-weight: 600; }
 .rbc-event:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
 .rbc-row-segment { padding: 0 4px 2px; }

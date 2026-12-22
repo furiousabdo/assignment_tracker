@@ -5,7 +5,7 @@ import { EVENT_KINDS } from "@/lib/constants";
 import type { CalendarEvent, EventKind } from "@/lib/types";
 import { deleteEvent, updateEvent, useData } from "@/store/data";
 import { startTimer } from "@/store/timer";
-import { useUI } from "@/store/ui";
+import { confirmAction, useUI } from "@/store/ui";
 import { CourseSelect } from "./task-parts";
 
 export function EventDialog() {
@@ -16,8 +16,14 @@ export function EventDialog() {
 
 function Form({ event }: { event: CalendarEvent }) {
   const close = () => useUI.getState().openEvent(null);
-  const [e, setE] = useState({ ...event, start: format(new Date(event.start), "yyyy-MM-dd'T'HH:mm"), end: format(new Date(event.end), "yyyy-MM-dd'T'HH:mm") });
+  const [first] = useState({ ...event, start: format(new Date(event.start), "yyyy-MM-dd'T'HH:mm"), end: format(new Date(event.end), "yyyy-MM-dd'T'HH:mm") });
+  const [e, setE] = useState(first);
   const [error, setError] = useState("");
+  const leave = async () => {
+    const changed = e.title !== event.title || e.notes !== event.notes || e.kind !== event.kind || e.courseId !== event.courseId || e.allDay !== event.allDay || e.start !== first.start || e.end !== first.end;
+    if (changed && !(await confirmAction({ title: "Discard your changes?", description: "This event goes back to how it was.", confirmLabel: "Discard", tone: "danger" }))) return;
+    close();
+  };
   const save = async () => {
     const start = new Date(e.start);
     const end = new Date(e.end);
@@ -27,7 +33,7 @@ function Form({ event }: { event: CalendarEvent }) {
     close();
   };
   return (
-    <Modal open onClose={close} title="Edit event" width={500} footer={
+    <Modal open onClose={() => void leave()} title="Edit event" width={500} footer={
       <>
         <Button variant="ghost" className="mr-auto text-danger" onClick={() => { close(); void deleteEvent(event.id); }}>Delete</Button>
         {event.kind === "study" && <Button onClick={() => { startTimer({ taskId: event.taskId }); close(); useUI.getState().navigate("focus"); }}>Start focus</Button>}

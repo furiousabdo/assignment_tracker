@@ -3,23 +3,37 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { computePriority, isOpen, type PriorityResult } from "@/lib/priority";
-import type { Course, Milestone, Project, Subtask, Task, TaskDependency } from "@/lib/types";
+import type { Course, Milestone, PriorityWeights, Project, Subtask, Task, TaskDependency, TaskTag } from "@/lib/types";
+import { useClock } from "./clock";
 import { useData, type DataState } from "./data";
 
-export function useCourseMap(): Map<string, Course> {
-  const courses = useData((s) => s.courses);
-  return useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
+/**
+ * Remembers the latest result for one set of inputs. Lists show hundreds of rows
+ * that all need the same maps, so the rows share one calculation, not one each.
+ */
+function shared<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+  let last: { args: A; result: R } | null = null;
+  return (...args) => {
+    if (!last || args.some((a, i) => !Object.is(a, last!.args[i]))) last = { args, result: fn(...args) };
+    return last.result;
+  };
 }
 
+const courseMap = shared((courses: Course[]) => new Map(courses.map((c) => [c.id, c])));
+export function useCourseMap(): Map<string, Course> {
+  return courseMap(useData((s) => s.courses));
+}
+
+// Recalculated every minute, so urgency stays fresh.
+const priorities = shared((tasks: Task[], weights: PriorityWeights, minute: number) => {
+  const now = new Date(Math.max(minute * 60_000, Date.now()));
+  return new Map(tasks.map((t) => [t.id, computePriority(t, weights, now)]));
+});
 export function usePriorities(): Map<string, PriorityResult> {
-  const { tasks, weights } = useData(useShallow((s) => ({ tasks: s.tasks, weights: s.settings.weights })));
-  // Recompute at most once a minute so urgency stays fresh.
-  const minute = Math.floor(Date.now() / 60000);
-  return useMemo(() => {
-    const now = new Date();
-    return new Map(tasks.map((t) => [t.id, computePriority(t, weights, now)]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, weights, minute]);
+  const minute = useClock((s) => s.minute);
+  const tasks = useData((s) => s.tasks);
+  const weights = useData((s) => s.settings.weights);
+  return priorities(tasks, weights, minute);
 }
 
 export function blockedTaskIds(tasks: Task[], deps: TaskDependency[]): Set<string> {
@@ -32,9 +46,11 @@ export function blockedTaskIds(tasks: Task[], deps: TaskDependency[]): Set<strin
   return blocked;
 }
 
+const blockedIds = shared(blockedTaskIds);
 export function useBlocked(): Set<string> {
-  const { tasks, deps } = useData(useShallow((s) => ({ tasks: s.tasks, deps: s.dependencies })));
-  return useMemo(() => blockedTaskIds(tasks, deps), [tasks, deps]);
+  const tasks = useData((s) => s.tasks);
+  const deps = useData((s) => s.dependencies);
+  return blockedIds(tasks, deps);
 }
 
 export function projectProgress(project: Project, tasks: Task[], subtasks: Subtask[], milestones: Milestone[]): {
@@ -84,25 +100,29 @@ export function useOpenTasks() {
   return useMemo(() => tasks.filter(isOpen), [tasks]);
 }
 
+const tagsByTask = shared((taskTags: TaskTag[]) => {
+  const m = new Map<string, string[]>();
+  for (const { taskId, tagId } of taskTags) {
+    const ids = m.get(taskId);
+    if (ids) ids.push(tagId);
+    else m.set(taskId, [tagId]);
+  }
+  return m;
+});
 export function useTagsByTask(): Map<string, string[]> {
-  const taskTags = useData((s) => s.taskTags);
-  return useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const tt of taskTags) m.set(tt.taskId, [...(m.get(tt.taskId) ?? []), tt.tagId]);
-    return m;
-  }, [taskTags]);
+  return tagsByTask(useData((s) => s.taskTags));
 }
 
+const subtaskCounts = shared((subtasks: Subtask[]) => {
+  const m = new Map<string, { done: number; total: number }>();
+  for (const s of subtasks) {
+    const c = m.get(s.taskId) ?? { done: 0, total: 0 };
+    c.total++;
+    if (s.done) c.done++;
+    m.set(s.taskId, c);
+  }
+  return m;
+});
 export function useSubtaskCounts(): Map<string, { done: number; total: number }> {
-  const subtasks = useData((s) => s.subtasks);
-  return useMemo(() => {
-    const m = new Map<string, { done: number; total: number }>();
-    for (const s of subtasks) {
-      const c = m.get(s.taskId) ?? { done: 0, total: 0 };
-      c.total++;
-      if (s.done) c.done++;
-      m.set(s.taskId, c);
-    }
-    return m;
-  }, [subtasks]);
+  return subtaskCounts(useData((s) => s.subtasks));
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { Archive, ArchiveRestore, Copy, Ellipsis, ExternalLink, FileText, Link2, Lock, Paperclip, Pin, PinOff, Play, Plus, Repeat, Sun, Tag as TagIcon, Trash2, X } from "lucide-react";
 import { Button, CheckCircle, Dot, IconButton, Input, Menu, Popover, Select, Tip, type MenuItem } from "@/components/ui";
 import { COURSE_COLORS, priorityLabel, PRIORITIES, statusLabel, TASK_STATUSES, taskTypeLabel } from "@/lib/constants";
@@ -21,7 +21,7 @@ export function PriorityBadge({ p, showScore = true }: { p: PriorityResult; show
       <span tabIndex={0} className={cn("inline-flex h-6 items-center gap-1.5 rounded-sm px-2 text-[0.78rem] font-medium whitespace-nowrap", p.manual && "border border-dashed border-border-strong")} style={{ background: p.manual ? undefined : `color-mix(in oklab, ${priorityColor(p.label)} 13%, transparent)` }}>
         {p.manual ? <Pin size={11} aria-label="Set manually" style={{ color: priorityColor(p.label) }} /> : <Dot color={priorityColor(p.label)} size={7} />}
         {priorityLabel(p.label)}
-        {showScore && <span className="text-muted tabular">{p.score}</span>}
+        {showScore && <span className="tabular opacity-80">{p.score}</span>}
       </span>
     </Tip>
   );
@@ -42,7 +42,7 @@ export function DueText({ task, className }: { task: Pick<Task, "dueDate" | "due
   const n = daysUntil(task.dueDate);
   const open = task.status !== "completed" && task.status !== "archived";
   if (n === null) return <span className={cn("text-[0.82rem] text-subtle", className)}>No deadline</span>;
-  return <span className={cn("text-[0.82rem] whitespace-nowrap text-muted", open && n < 0 && "font-medium text-danger", open && n >= 0 && n <= 1 && "font-medium text-fg", className)}>{open ? relativeDue(task.dueDate, task.dueTime) : `Due ${formatDay(task.dueDate, "MMM d")}`}</span>;
+  return <span className={cn("text-[0.82rem] whitespace-nowrap text-muted", open && n < 0 && "font-medium text-danger", open && n >= 0 && n <= 1 && "font-medium text-fg", className)}>{open ? relativeDue(task.dueDate, task.dueTime) : `Due ${formatDay(task.dueDate, "d MMM")}`}</span>;
 }
 
 export function StatusSelect({ task }: { task: Task }) {
@@ -73,7 +73,7 @@ export function TaskMenu({ task }: { task: Task }) {
   return (
     <Menu
       label={`Actions for ${task.title}`}
-      items={taskMenuItems(task)}
+      items={() => taskMenuItems(task)}
       trigger={
         <button type="button" aria-label={`Actions for ${task.title}`} onClick={(e) => e.stopPropagation()} className="inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-subtle hover:bg-hover hover:text-fg data-[state=open]:bg-hover phone:size-10 phone:-mr-2.5">
           <Ellipsis size={16} />
@@ -84,7 +84,7 @@ export function TaskMenu({ task }: { task: Task }) {
 }
 
 /** Compact row used across dashboard, course, project and planning screens. */
-export function TaskRow({ task, trailing, hideCourse }: { task: Task; trailing?: ReactNode; hideCourse?: boolean }) {
+export const TaskRow = memo(function TaskRow({ task, trailing, hideCourse }: { task: Task; trailing?: ReactNode; hideCourse?: boolean }) {
   const p = usePriorities().get(task.id);
   const subs = useSubtaskCounts().get(task.id);
   const blocked = useBlocked().has(task.id);
@@ -96,13 +96,13 @@ export function TaskRow({ task, trailing, hideCourse }: { task: Task; trailing?:
       <CheckCircle checked={done} onChange={() => void toggleTaskComplete(task.id)} label={`Complete ${task.title}`} color={p && !done ? priorityColor(p.label) : undefined} />
       <button type="button" onClick={() => openTask(task.id)} className="min-w-0 flex-1 cursor-pointer rounded-sm text-left">
         <span className={cn("flex items-center gap-2 text-[0.94rem] font-medium", done && "text-subtle line-through")}>
-          <span className="truncate">{task.title}</span>
+          <span className="line-clamp-2 min-w-0 break-words">{task.title}</span>
           {task.pinned && <Pin size={12} className="shrink-0 text-accent-ink" aria-label="Pinned" />}
           {task.recurrence !== "none" && <Repeat size={12} className="shrink-0 text-subtle" aria-label="Repeats" />}
           {blocked && !done && <Lock size={12} className="shrink-0 text-warning" aria-label="Waiting on another task" />}
         </span>
         <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.82rem] text-muted">
-          {phone && p && !done && <span className="inline-flex items-center gap-1 font-medium" style={{ color: `color-mix(in oklab, ${priorityColor(p.label)} 68%, var(--fg))` }}>{p.manual && <Pin size={10} aria-label="Set manually" />}{priorityLabel(p.label)}</span>}
+          {phone && p && !done && <span className="inline-flex items-center gap-1 font-medium" style={{ color: `color-mix(in oklab, ${priorityColor(p.label)} 58%, var(--fg))` }}>{p.manual && <Pin size={10} aria-label="Set manually" />}{priorityLabel(p.label)}</span>}
           {phone && task.dueDate && <DueText task={task} />}
           {!hideCourse && <CourseTag courseId={task.courseId} />}
           {!phone && <span>{taskTypeLabel(task.type)}</span>}
@@ -117,7 +117,7 @@ export function TaskRow({ task, trailing, hideCourse }: { task: Task; trailing?:
       <TaskMenu task={task} />
     </div>
   );
-}
+});
 
 // Pickers -----------------------------------------------------------------------------
 
@@ -126,9 +126,9 @@ export function CourseSelect({ value, onChange, size, className, noneLabel = "No
   return <Select label="Course" size={size} className={className} value={courses.some((c) => c.id === value) ? value : null} onChange={onChange} noneLabel={noneLabel} options={courses.filter((c) => !c.archived || c.id === value).map((c) => ({ value: c.id, label: c.name, color: c.color }))} />;
 }
 
-export function ProjectSelect({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+export function ProjectSelect({ value, onChange, size }: { value: string | null; onChange: (v: string | null) => void; size?: "sm" | "md" }) {
   const projects = useData((s) => s.projects);
-  return <Select label="Project" value={projects.some((p) => p.id === value) ? value : null} onChange={onChange} noneLabel="No project" options={projects.filter((p) => p.status !== "archived" || p.id === value).map((p) => ({ value: p.id, label: p.name }))} />;
+  return <Select label="Project" size={size} value={projects.some((p) => p.id === value) ? value : null} onChange={onChange} noneLabel="No project" options={projects.filter((p) => p.status !== "archived" || p.id === value).map((p) => ({ value: p.id, label: p.name }))} />;
 }
 
 export function TagPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {

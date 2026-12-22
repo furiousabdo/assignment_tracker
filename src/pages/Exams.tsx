@@ -7,7 +7,7 @@ import { NumberInput } from "@/features/TaskSheet";
 import { EXAM_FORMATS, PREP_STATUSES } from "@/lib/constants";
 import { buildRevisionPlan, examAdvice } from "@/lib/planning";
 import type { Exam, ExamFormat, PrepStatus } from "@/lib/types";
-import { cn, daysUntil, formatDay, formatTime, parseDay, plural, todayKey } from "@/lib/utils";
+import { cn, daysUntil, formatClock, formatDay, formatTime, parseDay, plural, todayKey } from "@/lib/utils";
 import { addExamTopic, addNote, deleteExam, deleteExamTopic, scheduleRevisionPlan, trackRecent, updateExam, updateExamTopic, useData } from "@/store/data";
 import { useCourseMap } from "@/store/selectors";
 import { confirmAction, toast, useUI } from "@/store/ui";
@@ -153,7 +153,7 @@ function Detail({ exam: e }: { exam: Exam }) {
                 </div>
               </div>
             ) : <p className="text-[0.89rem] text-muted">{topics.length === 0 ? "Add topics above and a day-by-day plan appears here." : a.remaining === 0 ? "Everything is covered. Nothing left to plan." : "There are no full days left to plan around."}</p>}
-            {booked.length > 0 && <div className="mt-4"><p className="mb-1 text-[0.85rem] font-medium">In your calendar</p>{booked.map((x) => <button key={x.id} type="button" onClick={() => openEvent(x.id)} className="flex w-full cursor-pointer gap-4 rounded-sm py-1 text-left text-[0.88rem] text-muted hover:text-fg"><span className="w-32 shrink-0">{format(new Date(x.start), "EEE d MMM, HH:mm")}</span><span className="truncate">{x.title}</span></button>)}</div>}
+            {booked.length > 0 && <div className="mt-4"><p className="mb-1 text-[0.85rem] font-medium">In your calendar</p>{booked.map((x) => <button key={x.id} type="button" onClick={() => openEvent(x.id)} className="flex w-full cursor-pointer gap-4 rounded-sm py-1 text-left text-[0.88rem] text-muted hover:text-fg"><span className="w-40 shrink-0">{`${format(new Date(x.start), "EEE d MMM")}, ${formatClock(new Date(x.start))}`}</span><span className="truncate">{x.title}</span></button>)}</div>}
           </section>
         </div>
         <aside className="space-y-4">

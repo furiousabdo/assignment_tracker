@@ -9,7 +9,7 @@ export function ThemeCard({ theme, mode, selected, onSelect, name, accent }: { t
   const vars = themeVars({ theme, mode, palette, headingFont: theme.display, bodyFont: theme.body, radius: 8, wallpaper: "none" });
   const Line = ({ w, c = "var(--border-strong)" }: { w: string; c?: string }) => <span className="block h-[3px] rounded-full" style={{ width: w, background: c }} />;
   return (
-    <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className="group block w-full cursor-pointer rounded-lg text-left">
+    <button type="button" role="radio" aria-checked={selected} tabIndex={selected ? 0 : -1} onClick={onSelect} className="group block w-full cursor-pointer rounded-lg text-left">
       <span style={vars as CSSProperties} className="block">
         <span className="flex aspect-[1.6] overflow-hidden rounded-lg border" style={{ background: "var(--bg)", borderColor: selected ? "var(--accent)" : "var(--border-strong)", boxShadow: selected ? "0 0 0 2px var(--accent)" : undefined }}>
           <span className="flex w-[24%] flex-col gap-[7px] border-r p-2.5" style={{ background: "var(--sidebar)", borderColor: "var(--border)" }}>

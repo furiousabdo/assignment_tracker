@@ -4,26 +4,34 @@ import { addDays, addMonths, addWeeks, differenceInCalendarDays, format, isWeeke
 import type { Exam, ExamTopic, Recurrence } from "./types";
 import { parseDay, plural } from "./utils";
 
-export function nextOccurrence(day: string, rule: Recurrence): string | null {
+/** The date after `day`. With `from`, the first one that is not before it. */
+export function nextOccurrence(day: string, rule: Recurrence, from?: string): string | null {
+  let next = step(day, rule, 1);
+  // Counted from the first date, so a task due on the 31st doesn't drift through short months.
+  for (let n = 2; next && from && next < from && n < 5000; n++) next = step(day, rule, n);
+  return next;
+}
+
+function step(day: string, rule: Recurrence, times: number): string | null {
   const d = parseDay(day);
   if (!d || rule === "none") return null;
   let n: Date;
   switch (rule) {
     case "daily":
-      n = addDays(d, 1);
+      n = addDays(d, times);
       break;
     case "weekdays":
-      n = addDays(d, 1);
-      while (isWeekend(n)) n = addDays(n, 1);
+      n = d;
+      for (let i = 0; i < times; i++) do n = addDays(n, 1); while (isWeekend(n));
       break;
     case "weekly":
-      n = addWeeks(d, 1);
+      n = addWeeks(d, times);
       break;
     case "biweekly":
-      n = addWeeks(d, 2);
+      n = addWeeks(d, 2 * times);
       break;
     case "monthly":
-      n = addMonths(d, 1);
+      n = addMonths(d, times);
       break;
     default:
       return null;

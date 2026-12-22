@@ -6,6 +6,7 @@
 import { create } from "zustand";
 import { addMinutes, format } from "date-fns";
 import * as repo from "@/data/repo";
+import type { TableKey } from "@/data/schema";
 import { DEFAULT_SETTINGS, COURSE_COLORS } from "@/lib/constants";
 import { buildRevisionPlan, nextOccurrence } from "@/lib/planning";
 import type {
@@ -33,7 +34,9 @@ import type {
   ThemeConfig,
   WeeklyReview,
 } from "@/lib/types";
-import { nowISO, uid } from "@/lib/utils";
+import { isOpen } from "@/lib/priority";
+import { isDone } from "@/lib/stats";
+import { nowISO, plural, todayKey, uid } from "@/lib/utils";
 import { toast, useUI } from "./ui";
 
 export interface DataState {
@@ -232,27 +235,34 @@ export async function addTask(
     taskTags: [...get().taskTags, ...tts],
     assignments: asg ? [...get().assignments, asg] : get().assignments,
   });
-  await write(async () => {
-    await repo.insert("tasks", task);
-    for (const s of subs) await repo.insert("subtasks", s);
-    for (const t of tts) await repo.insert("taskTags", t);
-    if (asg) await repo.insert("assignments", asg);
-  });
+  await write(() =>
+    repo.saveMany([
+      ["tasks", task],
+      ...subs.map((s): [TableKey, object] => ["subtasks", s]),
+      ...tts.map((t): [TableKey, object] => ["taskTags", t]),
+      ...(asg ? [["assignments", asg] as [TableKey, object]] : []),
+    ]),
+  );
   return task;
 }
 
-export async function updateTask(id: string, patch: Partial<Task>) {
+/** Saves a change to a task. Returns the next occurrence when finishing a repeating task creates one. */
+export async function updateTask(id: string, patch: Partial<Task>): Promise<Task | undefined> {
   const before = get().tasks.find((t) => t.id === id);
   if (!before) return;
+  let next: Task | undefined;
+  // Finished work that was archived is still finished: bringing it back changes nothing about when.
+  const wasDone = isDone(before);
   const p: Partial<Task> = { ...patch, updatedAt: nowISO() };
 
   if (patch.status && patch.status !== before.status) {
     if (patch.status === "completed") {
-      p.completedAt = nowISO();
+      p.completedAt = (wasDone && before.completedAt) || nowISO();
       p.progress = 100;
-    } else if (before.status === "completed") {
+      if (before.status !== "archived") p.prevStatus = before.status;
+    } else if (wasDone && patch.status !== "archived") {
       p.completedAt = null;
-      if (patch.progress === undefined && before.progress === 100) p.progress = 90;
+      if (patch.progress === undefined && before.progress === 100) p.progress = reopenedProgress(id);
     }
     if (patch.status === "archived") {
       p.archivedAt = nowISO();
@@ -266,6 +276,7 @@ export async function updateTask(id: string, patch: Partial<Task>) {
     if (patch.progress >= 100 && before.status !== "completed") {
       p.status = "completed";
       p.completedAt = nowISO();
+      p.prevStatus = before.status;
     } else if (patch.progress < 100 && before.status === "completed") {
       p.status = "in_progress";
       p.completedAt = null;
@@ -279,25 +290,62 @@ export async function updateTask(id: string, patch: Partial<Task>) {
 
   // Recurring tasks: spawn the next occurrence when completed.
   const after = { ...before, ...p };
-  if (p.status === "completed" && before.status !== "completed" && before.recurrence !== "none" && before.dueDate) {
-    const nextDue = nextOccurrence(before.dueDate, before.recurrence);
-    if (nextDue) {
+  if (p.status === "completed" && !wasDone && before.recurrence !== "none" && before.dueDate) {
+    // Finishing late skips the dates that have already gone by.
+    const nextDue = nextOccurrence(before.dueDate, before.recurrence, todayKey());
+    // Reopening a task and finishing it again must not add a second copy.
+    const exists = get().tasks.some((t) => t.id !== id && isOpen(t) && t.title === before.title && t.recurrence === before.recurrence && t.courseId === before.courseId && t.dueDate === nextDue);
+    if (nextDue && !exists) {
       const subs = get().subtasks.filter((s) => s.taskId === id).map((s) => s.title);
       const tagIds = get().taskTags.filter((t) => t.taskId === id).map((t) => t.tagId);
       const asg = get().assignments.find((a) => a.taskId === id);
-      await addTask(
+      next = await addTask(
         {
           ...after, id: undefined as never, dueDate: nextDue, status: "not_started", progress: 0, actualMinutes: 0,
           completedAt: null, archivedAt: null, prevStatus: null, plannedFor: null, createdAt: nowISO(), updatedAt: nowISO(),
         },
         { subtasks: subs, tagIds, assignment: asg ? { ...asg, submittedAt: null, researchNotes: "" } : undefined },
       );
-      toast({ title: "Next occurrence scheduled", description: `“${before.title}” is due again ${format(new Date(nextDue + "T00:00"), "EEE, MMM d")}.` });
+      toast({ title: "Next occurrence scheduled", description: `“${before.title}” is due again ${format(new Date(nextDue + "T00:00"), "EEE d MMM")}.` });
     }
   }
-  if (p.status === "completed" && before.status !== "completed") {
-    if (before.projectId) checkProjectCompletion(before.projectId);
+  if (p.status === "completed" && !wasDone && before.projectId) checkProjectCompletion(before.projectId);
+  return next;
+}
+
+/** A reopened task goes back to what its steps say, or to nearly done. */
+function reopenedProgress(id: string) {
+  const subs = get().subtasks.filter((s) => s.taskId === id);
+  const open = subs.filter((s) => !s.done).length;
+  return open ? Math.round(((subs.length - open) / subs.length) * 100) : 90;
+}
+
+/** Runs a change on some tasks and offers to put them back exactly as they were. */
+async function undoable(ids: string[], title: string, patch: (t: Task) => Partial<Task>, description?: string) {
+  const before = get().tasks.filter((t) => ids.includes(t.id));
+  const created: Task[] = [];
+  for (const t of before) {
+    const next = await updateTask(t.id, patch(t));
+    if (next) created.push(next);
   }
+  toast({
+    title,
+    description,
+    tone: "success",
+    action: {
+      label: "Undo",
+      onClick: async () => {
+        const back = new Map(before.map((t) => [t.id, t]));
+        const drop = new Set(created.map((t) => t.id));
+        await quiet(write(async () => {
+          for (const id of drop) await repo.remove("tasks", { id });
+          for (const t of before) await repo.update("tasks", t.id, t);
+        }, "Couldn't undo"));
+        if (drop.size) await reload();
+        else set({ tasks: get().tasks.map((t) => back.get(t.id) ?? t) });
+      },
+    },
+  });
 }
 
 export function setTaskStatus(id: string, status: TaskStatus) {
@@ -307,7 +355,8 @@ export function setTaskStatus(id: string, status: TaskStatus) {
 export function toggleTaskComplete(id: string) {
   const t = get().tasks.find((x) => x.id === id);
   if (!t) return;
-  return updateTask(id, { status: t.status === "completed" ? (t.prevStatus && t.prevStatus !== "completed" ? t.prevStatus : "in_progress") : "completed" });
+  if (t.status !== "completed") return undoable([id], "Task completed", () => ({ status: "completed" }), t.title);
+  return updateTask(id, { status: t.prevStatus && t.prevStatus !== "completed" && t.prevStatus !== "archived" ? t.prevStatus : "in_progress" });
 }
 
 export async function duplicateTask(id: string) {
@@ -328,7 +377,7 @@ export async function duplicateTask(id: string) {
 }
 
 export function archiveTask(id: string) {
-  return updateTask(id, { status: "archived" });
+  return undoable([id], "Task archived", () => ({ status: "archived" }), get().tasks.find((t) => t.id === id)?.title);
 }
 
 export function unarchiveTask(id: string) {
@@ -367,11 +416,13 @@ function bundleFor(id: string): TaskBundle | null {
 }
 
 async function restoreBundle(b: TaskBundle) {
-  await repo.upsert("tasks", b.task);
-  for (const s of b.subtasks) await repo.upsert("subtasks", s);
+  await repo.saveMany([
+    ["tasks", b.task],
+    ...b.subtasks.map((s): [TableKey, object] => ["subtasks", s]),
+    ...(b.assignment ? [["assignments", b.assignment] as [TableKey, object]] : []),
+    ...b.resources.map((r): [TableKey, object] => ["resources", r]),
+  ], "INSERT OR REPLACE");
   for (const t of b.taskTags) await quiet(repo.upsert("taskTags", t));
-  if (b.assignment) await repo.upsert("assignments", b.assignment);
-  for (const r of b.resources) await repo.upsert("resources", r);
   for (const d of b.dependencies) await quiet(repo.upsert("dependencies", d));
   for (const e of b.events) await repo.upsert("events", e);
   for (const id of b.noteIds) await repo.update("notes", id, { taskId: b.task.id });
@@ -405,8 +456,7 @@ export async function deleteTasks(ids: string[]) {
 export const deleteTask = (id: string) => deleteTasks([id]);
 
 export async function bulkUpdateTasks(ids: string[], patch: Partial<Task>) {
-  for (const id of ids) await updateTask(id, patch);
-  toast({ title: `Updated ${ids.length} task${ids.length === 1 ? "" : "s"}`, tone: "success" });
+  await undoable(ids, `Updated ${plural(ids.length, "task")}`, () => patch);
 }
 
 // Subtasks ------------------------------------------------------------------
@@ -630,10 +680,7 @@ export async function addExam(input: Partial<Exam> & { name: string; date: strin
   };
   const ts2: ExamTopic[] = topics.filter(Boolean).map((t, i) => ({ id: uid(), examId: e.id, title: t, done: false, confidence: 0, sortOrder: i }));
   set({ exams: [...get().exams, e], examTopics: [...get().examTopics, ...ts2] });
-  await write(async () => {
-    await repo.insert("exams", e);
-    for (const t of ts2) await repo.insert("examTopics", t);
-  });
+  await write(() => repo.saveMany([["exams", e], ...ts2.map((t): [TableKey, object] => ["examTopics", t])]));
   return e;
 }
 

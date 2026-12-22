@@ -122,7 +122,7 @@ export function Focus() {
           <div className="text-center"><Segmented<Phase> label="Interval" value={t.phase} onChange={(x) => void (async () => { if (t.status !== "idle" && !(await confirmAction({ title: "Switch interval?", description: "The current one will stop without being saved.", confirmLabel: "Switch" }))) return; setPhase(x); })()} options={[{ value: "focus", label: "Focus" }, { value: "short", label: "Short break" }, { value: "long", label: "Long break" }]} /></div>
           <div className="py-8 phone:py-6"><Dial size={phone ? Math.min(290, window.innerWidth - 88) : 330} /></div>
           <Controls />
-          <p className="mt-6 flex items-center justify-center gap-2" aria-label={`${inCycle} of ${p.longEvery} sessions before a long break`}>{Array.from({ length: p.longEvery }, (_, i) => <span key={i} className={cn("size-2 rounded-full", i < inCycle ? "bg-accent" : "bg-border-strong")} />)}</p>
+          <p role="img" className="mt-6 flex items-center justify-center gap-2" aria-label={`${inCycle} of ${p.longEvery} sessions before a long break`}>{Array.from({ length: p.longEvery }, (_, i) => <span key={i} className={cn("size-2 rounded-full", i < inCycle ? "bg-accent" : "bg-border-strong")} />)}</p>
           <div className="mx-auto mt-7 max-w-md"><Field label="Working on"><LinkPicker /></Field></div>
         </section>
         <aside className="space-y-9">
