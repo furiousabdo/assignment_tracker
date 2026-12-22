@@ -1,11 +1,15 @@
+// A checklist whose three lines join up into an S. The app icons are drawn from
+// the same shapes in scripts/icons.mjs.
 export function LogoMark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="shrink-0">
       <rect width="64" height="64" rx="15" fill="var(--fg)" />
-      <text x="31" y="47" textAnchor="middle" fontFamily="'Playfair Display Variable', Georgia, serif" fontWeight="500" fontSize="40" fill="var(--bg)">
-        S
-      </text>
-      <path d="M36 12.5 L43.5 7.5" stroke="var(--accent)" strokeWidth="3.4" strokeLinecap="round" />
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M11 20l4.5 4.5 8-9.5" stroke="var(--logo-accent)" strokeWidth="4.8" />
+        <path d="M52.5 19.5h-15a7 7 0 0 0 0 14h8a7 7 0 0 1 0 14h-16" stroke="var(--bg)" strokeWidth="5" />
+      </g>
+      <circle cx="16.5" cy="33.5" r="3.7" fill="var(--bg)" />
+      <circle cx="16.5" cy="47.5" r="3.7" fill="var(--bg)" />
     </svg>
   );
 }
