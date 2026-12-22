@@ -36,6 +36,11 @@ try {
   # Indexes the icon sizes, so Windows picks a sharp one for each place.
   & "$tools/makepri.exe" createconfig /cf "$stage/priconfig.xml" /dq en-US /o | Out-Null
   if ($LASTEXITCODE) { throw "makepri createconfig failed" }
+  # Keep every size in one index. By default the larger ones are split into separate
+  # files, which only work as resource packages in a bundle.
+  $config = [xml](Get-Content "$stage/priconfig.xml" -Raw)
+  $config.SelectNodes("//packaging") | ForEach-Object { $_.ParentNode.RemoveChild($_) | Out-Null }
+  $config.Save("$stage/priconfig.xml")
   & "$tools/makepri.exe" new /pr "$stage/files" /cf "$stage/priconfig.xml" /mn "$stage/files/AppxManifest.xml" /of "$stage/files/resources.pri" /o
   if ($LASTEXITCODE) { throw "makepri new failed" }
 
