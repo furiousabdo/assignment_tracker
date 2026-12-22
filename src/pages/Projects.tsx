@@ -29,7 +29,7 @@ function Index() {
     <div>
       <PageHeader title="Projects" actions={<><Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "active", label: "Active" }, { value: "completed", label: "Completed" }]} /><Button variant="primary" icon={Plus} onClick={() => openQuickAdd({ kind: "project" })}>New project</Button></>} />
       {shown.length ? (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
           {shown.map((p) => {
             const pr = projectProgress(p, tasks, subtasks, milestones);
             const next = milestones.filter((m) => m.projectId === p.id && !m.done).sort((a, b) => (a.dueDate ?? "9").localeCompare(b.dueDate ?? "9"))[0];
@@ -84,20 +84,20 @@ function Detail({ project: p }: { project: Project }) {
 
   return (
     <div>
-      <Button variant="ghost" size="sm" icon={ChevronLeft} className="mb-3 -ml-3" onClick={() => navigate("projects")}>Projects</Button>
-      <header className="mb-8 flex items-start gap-8">
+      <Button variant="ghost" size="sm" icon={ChevronLeft} className="mb-3 -ml-3 phone:hidden" onClick={() => navigate("projects")}>Projects</Button>
+      <header className="mb-8 flex items-start gap-8 phone:gap-3">
         <div className="min-w-0 flex-1">
           <AutoText multiline required rows={1} aria-label="Project name" value={p.name} onSave={(name) => set({ name: name.trim() })} className="-ml-2 min-h-0 resize-none border-transparent bg-transparent px-2 py-0.5 font-display text-[calc(2rem*var(--display-scale))] leading-tight [field-sizing:content] hover:border-border" />
           <AutoText multiline rows={1} aria-label="Description" placeholder="What is this project about?" value={p.description} onSave={(description) => set({ description })} className="mt-1 -ml-2 min-h-9 resize-none border-transparent bg-transparent px-2 py-1 text-[0.96rem] text-muted [field-sizing:content] hover:border-border" />
         </div>
-        <div className="flex items-center gap-4 pt-1">
+        <div className="flex items-center gap-4 pt-1 phone:gap-0">
           <Ring value={pr.progress} size={76} stroke={6}><span className="text-[1.02rem] font-semibold tabular">{pr.progress}%</span></Ring>
-          <Menu label="Project actions" trigger={<button type="button" aria-label="Project actions" className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover"><Ellipsis size={17} /></button>}
+          <Menu label="Project actions" trigger={<button type="button" aria-label="Project actions" className="inline-flex size-8 phone:size-11 phone:-mr-2 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover"><Ellipsis size={17} /></button>}
             items={[{ label: p.status === "completed" ? "Reopen project" : "Mark complete", icon: Check, onSelect: () => set({ status: p.status === "completed" ? "active" : "completed" }) }, { label: p.status === "archived" ? "Restore" : "Archive", icon: Archive, onSelect: () => set({ status: p.status === "archived" ? "active" : "archived" }) }, "separator", { label: "Delete project", icon: Trash2, danger: true, onSelect: () => void remove() }]} />
         </div>
       </header>
 
-      <div className="mb-9 grid grid-cols-5 gap-4 max-[1180px]:grid-cols-3">
+      <div className="mb-9 grid grid-cols-5 gap-4 max-[1180px]:grid-cols-3 phone:grid-cols-2 phone:gap-3">
         <Field label="Course"><CourseSelect value={p.courseId} onChange={(courseId) => set({ courseId })} /></Field>
         <Field label="Status"><Select<ProjectStatus> label="Status" value={p.status} onChange={(v) => v && set({ status: v })} options={PROJECT_STATUSES} /></Field>
         <Field label="Priority"><Select<PriorityLabel> label="Priority" value={p.priority} onChange={(v) => v && set({ priority: v })} options={PRIORITIES.map((x) => ({ ...x, color: priorityColor(x.value) }))} /></Field>
@@ -110,16 +110,16 @@ function Detail({ project: p }: { project: Project }) {
         <Timeline project={p} milestones={ms} />
         <div className="surface mt-4 px-5 py-1.5">
           {ms.map((m) => (
-            <div key={m.id} className="group flex items-center gap-3 border-b border-border py-1.5 last:border-0">
+            <div key={m.id} className="group flex items-center gap-3 border-b border-border py-1.5 last:border-0 phone:flex-wrap phone:gap-x-2 phone:gap-y-0">
               <CheckCircle checked={m.done} label={`Reached ${m.title}`} onChange={() => void updateMilestone(m.id, { done: !m.done })} />
-              <AutoText required aria-label="Milestone" value={m.title} onSave={(t) => void updateMilestone(m.id, { title: t.trim() })} className={cn("border-transparent bg-transparent px-1.5", m.done && "text-subtle line-through")} />
-              <Input type="date" aria-label={`Date of ${m.title}`} value={m.dueDate ?? ""} onChange={(e) => void updateMilestone(m.id, { dueDate: e.target.value || null })} className="w-40 border-transparent bg-transparent" />
+              <AutoText required aria-label="Milestone" value={m.title} onSave={(t) => void updateMilestone(m.id, { title: t.trim() })} className={cn("border-transparent bg-transparent px-1.5 phone:w-auto phone:min-w-0 phone:flex-1", m.done && "text-subtle line-through")} />
+              <Input type="date" aria-label={`Date of ${m.title}`} value={m.dueDate ?? ""} onChange={(e) => void updateMilestone(m.id, { dueDate: e.target.value || null })} className="w-40 border-transparent bg-transparent phone:order-last phone:ml-6 phone:h-9 phone:w-[calc(100%-1.5rem)] phone:px-1.5 phone:text-muted" />
               <IconButton icon={Trash2} size={14} label="Delete milestone" onClick={() => void deleteMilestone(m.id)} />
             </div>
           ))}
-          <form className="flex gap-2.5 py-2" onSubmit={(e) => { e.preventDefault(); void addMilestone(p.id, mTitle, mDate || null); setMTitle(""); setMDate(""); }}>
+          <form className="flex gap-2.5 py-2 phone:flex-wrap" onSubmit={(e) => { e.preventDefault(); void addMilestone(p.id, mTitle, mDate || null); setMTitle(""); setMDate(""); }}>
             <Input aria-label="New milestone" placeholder="Add a milestone" value={mTitle} onChange={(e) => setMTitle(e.target.value)} />
-            <Input type="date" aria-label="Milestone date" className="w-40" value={mDate} onChange={(e) => setMDate(e.target.value)} />
+            <Input type="date" aria-label="Milestone date" className="w-40 phone:w-auto phone:flex-1" value={mDate} onChange={(e) => setMDate(e.target.value)} />
             <Button type="submit" disabled={!mTitle.trim()}>Add</Button>
           </form>
         </div>
@@ -138,7 +138,7 @@ function Detail({ project: p }: { project: Project }) {
         </div>
       </section>
 
-      <div className="grid gap-9 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-9 lg:grid-cols-2">
         <section>
           <SectionTitle>Links and files</SectionTitle>
           <div className="mb-3 empty:hidden">{resources.map((r) => <ResourceRow key={r.id} r={r} />)}</div>

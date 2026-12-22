@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Archive, ArrowDown, ArrowUp, CalendarDays, Columns3, Flag, Kanban, List, ListFilter, Pin, Plus, Rows3, Trash2, X } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, CalendarDays, CheckCheck, Columns3, Flag, Kanban, List, ListFilter, Pin, Plus, Rows3, Trash2, X } from "lucide-react";
 import { Button, CheckCircle, Dot, EmptyState, Input, Menu, PageHeader, Popover, Progress, Segmented, Select, SelectBox } from "@/components/ui";
 import { AcademicCalendar } from "@/features/AcademicCalendar";
 import { CourseSelect, CourseTag, DueText, PriorityBadge, priorityColor, StatusSelect, TaskMenu, TaskRow } from "@/features/task-parts";
 import { ALL_TASK_COLUMNS, BOARD_STATUSES, PRIORITIES, statusLabel, TASK_STATUSES, TASK_TYPES, taskTypeLabel } from "@/lib/constants";
 import { isOpen, PRIORITY_RANK } from "@/lib/priority";
 import type { PriorityLabel, Settings, Task, TaskStatus, TaskType } from "@/lib/types";
+import { usePhone } from "@/lib/phone";
 import { cn, formatMinutes } from "@/lib/utils";
 import { bulkUpdateTasks, deleteTasks, setTaskStatus, toggleTaskComplete, updateSettings, useData } from "@/store/data";
 import { useCourseMap, usePriorities, useSubtaskCounts, useTagsByTask } from "@/store/selectors";
@@ -47,6 +48,8 @@ export function Tasks() {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "priority", dir: -1 });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const view = settings.taskView;
+  const phone = usePhone();
+  const [selecting, setSelecting] = useState(false);
 
   const rows = useMemo(() => {
     const text = f.text.trim().toLowerCase();
@@ -94,20 +97,20 @@ export function Tasks() {
   const sel = rows.filter((t) => selected.has(t.id)).map((t) => t.id);
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   const sortBy = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: ["priority", "difficulty", "estimate", "created"].includes(key) ? -1 : 1 }));
-  const setView = (v: View) => { setSelected(new Set()); void updateSettings({ taskView: v }); };
+  const setView = (v: View) => { setSelected(new Set()); setSelecting(false); void updateSettings({ taskView: v }); };
 
   return (
     <div>
-      <PageHeader title="My Tasks" actions={<Button variant="primary" icon={Plus} onClick={() => openQuickAdd({ kind: "task" })}>New task</Button>} />
-      <div className="mb-5 flex flex-wrap items-center gap-2.5">
-        <Segmented<View> label="View" value={view} onChange={setView} options={[
+      <PageHeader title="My Tasks" actions={!phone && <Button variant="primary" icon={Plus} onClick={() => openQuickAdd({ kind: "task" })}>New task</Button>} />
+      <div className="mb-5 flex flex-wrap items-center gap-2.5 phone:gap-2">
+        <Segmented<View> className="phone:w-full phone:[&_button]:px-1.5 phone:[&_svg]:hidden" label="View" value={view} onChange={setView} options={[
           { value: "list", label: "List", icon: List }, { value: "board", label: "Board", icon: Kanban }, { value: "priority", label: "Priority", icon: Flag },
           { value: "calendar", label: "Calendar", icon: CalendarDays }, { value: "course", label: "By course", icon: Rows3 }]} />
-        <span className="flex-1" />
+        <span className="flex-1 phone:hidden" />
         {view !== "calendar" && (
           <>
-            <Input aria-label="Filter by text" placeholder="Filter tasks" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} className="h-8 w-44 text-[0.85rem]" />
-            <Popover className="w-80" trigger={<Button size="sm" icon={ListFilter}>Filter{extra ? ` (${extra})` : ""}</Button>}>
+            <Input aria-label="Filter by text" placeholder="Filter tasks" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} className="h-8 w-44 text-[0.85rem] phone:h-10 phone:w-auto phone:min-w-0 phone:flex-1" />
+            <Popover className="w-80" trigger={<Button size="sm" icon={ListFilter}><span className="phone:sr-only">Filter</span>{extra ? ` (${extra})` : ""}</Button>}>
               <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-2.5 text-[0.85rem] text-muted">
                 <span>Status</span><Select size="sm" label="Status" value={f.status} onChange={(v) => setF({ ...f, status: v ?? "open" })} options={[{ value: "open", label: "Open" }, { value: "all", label: "Open and completed" }, ...TASK_STATUSES]} />
                 <span>Course</span><CourseSelect size="sm" noneLabel="Any course" value={f.course} onChange={(course) => setF({ ...f, course })} />
@@ -124,7 +127,8 @@ export function Tasks() {
               items={[{ heading: "Sort by" }, ...SORTS.map((s) => ({ label: s.label, checked: sort.key === s.value, keepOpen: true, onSelect: () => sortBy(s.value) }))]} />
           </>
         )}
-        {view === "list" && (
+        {view === "list" && phone && rows.length > 0 && <Button size="sm" aria-label={selecting ? "Stop selecting" : "Select several tasks"} aria-pressed={selecting} variant={selecting ? "primary" : "secondary"} onClick={() => { setSelecting(!selecting); setSelected(new Set()); }}><CheckCheck size={16} aria-hidden /></Button>}
+        {view === "list" && !phone && (
           <Menu label="Columns" trigger={<Button size="sm" icon={Columns3}>Columns</Button>}
             items={ALL_TASK_COLUMNS.map((c) => ({ label: c.label, checked: settings.taskColumns.includes(c.id), keepOpen: true, onSelect: () => void updateSettings({ taskColumns: ALL_TASK_COLUMNS.map((x) => x.id).filter((x) => (x === c.id ? !settings.taskColumns.includes(x) : settings.taskColumns.includes(x))) }) }))} />
         )}
@@ -135,18 +139,27 @@ export function Tasks() {
           <EmptyState art={tasks.length ? "search" : "tasks"} title={tasks.some(isOpen) ? "No tasks match" : tasks.length ? "Everything is done" : "Your list is empty"}
             description={tasks.some(isOpen) ? "Loosen the filters to see more." : "Add a task and STUDIÉ will score it by deadline, importance and effort."}
             action={extra || f.text ? <Button onClick={() => setF(NO_FILTERS)}>Clear filters</Button> : <Button variant="primary" onClick={() => openQuickAdd({ kind: "task" })}>Add a task</Button>} />
+        ) : view === "list" && phone ? (
+          <div className="surface px-4 py-1">
+            {rows.map((t) => (
+              <div key={t.id} className="flex items-center gap-3.5 border-b border-border last:border-0">
+                {selecting && <SelectBox label={`Select ${t.title}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} />}
+                <div className="min-w-0 flex-1"><TaskRow task={t} /></div>
+              </div>
+            ))}
+          </div>
         ) : view === "list" ? <ListView rows={rows} selected={selected} toggle={toggle} setAll={(on) => setSelected(on ? new Set(rows.map((r) => r.id)) : new Set())} sort={sort} sortBy={sortBy} />
           : view === "board" ? <Board rows={rows} />
             : view === "priority" ? <Groups groups={PRIORITIES.map((p) => ({ key: p.value, label: p.label, color: priorityColor(p.value), rows: rows.filter((t) => prio.get(t.id)?.label === p.value) }))} />
               : <Groups hideCourse groups={[...courses.values()].map((c) => ({ key: c.id, label: c.name, color: c.color, rows: rows.filter((t) => t.courseId === c.id) })).concat({ key: "none", label: "No course", color: "var(--subtle)", rows: rows.filter((t) => !courses.has(t.courseId ?? "")) })} />}
 
       {sel.length > 0 && (
-        <div role="toolbar" aria-label="Bulk actions" className="animate-in sticky bottom-5 z-30 mx-auto mt-6 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-lg border border-border-strong bg-card py-2 pr-2 pl-4 shadow-soft">
-          <span className="mr-1 text-[0.88rem] font-medium tabular">{sel.length} selected</span>
-          <Select<TaskStatus> size="sm" label="Set status" placeholder="Status" className="w-32" value={null} onChange={(v) => v && void bulkUpdateTasks(sel, { status: v })} options={TASK_STATUSES.slice(0, 4)} />
-          <Select size="sm" label="Set priority" placeholder="Priority" className="w-28" value={null} onChange={(v) => v && void bulkUpdateTasks(sel, { manualPriority: v === "auto" ? null : (v as PriorityLabel) })} options={[{ value: "auto", label: "Automatic" }, ...PRIORITIES]} />
-          <Select size="sm" label="Set course" placeholder="Course" className="w-32" value={null} onChange={(v) => v && void bulkUpdateTasks(sel, { courseId: v === "none" ? null : v })} options={[{ value: "none", label: "No course" }, ...[...courses.values()].map((c) => ({ value: c.id, label: c.name, color: c.color }))]} />
-          <Input type="date" aria-label="Set due date" className="h-8 w-36 text-[0.82rem]" onChange={(e) => e.target.value && void bulkUpdateTasks(sel, { dueDate: e.target.value })} />
+        <div role="toolbar" aria-label="Bulk actions" data-bulk className="phone:bottom-0 phone:w-full phone:p-3 animate-in sticky bottom-5 z-30 mx-auto mt-6 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-lg border border-border-strong bg-card py-2 pr-2 pl-4 shadow-soft">
+          <span className="mr-1 text-[0.88rem] font-medium tabular phone:w-full">{sel.length} selected</span>
+          <Select<TaskStatus> size="sm" label="Set status" placeholder="Status" className="w-32 phone:w-[calc(50%-0.25rem)]" value={null} onChange={(v) => v && void bulkUpdateTasks(sel, { status: v })} options={TASK_STATUSES.slice(0, 4)} />
+          <Select size="sm" label="Set priority" placeholder="Priority" className="w-28 phone:w-[calc(50%-0.25rem)]" value={null} onChange={(v) => v && void bulkUpdateTasks(sel, { manualPriority: v === "auto" ? null : (v as PriorityLabel) })} options={[{ value: "auto", label: "Automatic" }, ...PRIORITIES]} />
+          <Select size="sm" label="Set course" placeholder="Course" className="w-32 phone:w-[calc(50%-0.25rem)]" value={null} onChange={(v) => v && void bulkUpdateTasks(sel, { courseId: v === "none" ? null : v })} options={[{ value: "none", label: "No course" }, ...[...courses.values()].map((c) => ({ value: c.id, label: c.name, color: c.color }))]} />
+          <Input type="date" aria-label="Set due date" className="h-8 w-36 text-[0.82rem] phone:h-10 phone:w-[calc(50%-0.25rem)]" onChange={(e) => e.target.value && void bulkUpdateTasks(sel, { dueDate: e.target.value })} />
           <Button size="sm" variant="ghost" icon={Archive} onClick={() => { void bulkUpdateTasks(sel, { status: "archived" }); setSelected(new Set()); }}>Archive</Button>
           <Button size="sm" variant="ghost" icon={Trash2} className="text-danger" onClick={() => { void deleteTasks(sel); setSelected(new Set()); }}>Delete</Button>
           <Button size="sm" variant="ghost" aria-label="Clear selection" className="px-2" onClick={() => setSelected(new Set())}><X size={15} /></Button>
@@ -193,7 +206,7 @@ function ListView({ rows, selected, toggle, setAll, sort, sortBy }: { rows: Task
                 {sortable.has(c.id) ? <button type="button" onClick={() => sortBy(c.id as SortKey)} className="inline-flex cursor-pointer items-center gap-1 hover:text-fg">{c.label}{sort.key === c.id && (sort.dir === 1 ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}</button> : c.label}
               </th>
             ))}
-            <th className="w-10"><span className="sr-only">Actions</span></th>
+            <th className="relative w-10"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -227,10 +240,11 @@ function Board({ rows }: { rows: Task[] }) {
   const subs = useSubtaskCounts();
   const openTask = useUI((s) => s.openTask);
   const openQuickAdd = useUI((s) => s.openQuickAdd);
+  const phone = usePhone();
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<TaskStatus | null>(null);
   return (
-    <div className="grid grid-cols-4 gap-4 max-[1180px]:grid-flow-col max-[1180px]:auto-cols-[16rem] max-[1180px]:grid-cols-none max-[1180px]:overflow-x-auto max-[1180px]:pb-3">
+    <div className="grid grid-cols-4 gap-4 max-[1180px]:grid-flow-col max-[1180px]:auto-cols-[16rem] max-[1180px]:grid-cols-none max-[1180px]:overflow-x-auto max-[1180px]:pb-3 phone:-mx-5 phone:auto-cols-[82%] phone:gap-3 phone:snap-x phone:snap-mandatory phone:scroll-px-5 phone:px-5 phone:[&>*]:snap-start">
       {BOARD_STATUSES.map((st) => {
         const list = rows.filter((t) => t.status === st);
         return (
@@ -242,18 +256,19 @@ function Board({ rows }: { rows: Task[] }) {
               {list.map((t) => {
                 const c = subs.get(t.id);
                 return (
-                  <article key={t.id} draggable onDragStart={(e) => { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; setDrag(t.id); }} onDragEnd={() => { setDrag(null); setOver(null); }}
+                  <article key={t.id} draggable={!phone} onDragStart={(e) => { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; setDrag(t.id); }} onDragEnd={() => { setDrag(null); setOver(null); }}
                     className={cn("cursor-grab rounded-md border border-border bg-card p-3 transition-[border-color,opacity] hover:border-border-strong active:cursor-grabbing", drag === t.id && "opacity-40")}>
                     <div className="flex items-start gap-1">
                       <button type="button" onClick={() => openTask(t.id)} className={cn("min-w-0 flex-1 cursor-pointer rounded-sm text-left text-[0.91rem] leading-snug font-medium", st === "completed" && "text-subtle line-through")}>{t.title}</button>
                       <span className="-mt-1 -mr-1.5"><TaskMenu task={t} /></span>
                     </div>
+                    {phone && <div className="mt-1 -ml-2.5"><StatusSelect task={t} /></div>}
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><CourseTag courseId={t.courseId} /><DueText task={t} /></div>
                     <div className="mt-2.5 flex items-center justify-between">{st !== "completed" ? <PriorityBadge p={prio.get(t.id)!} /> : <span />}{c && <span className="text-[0.76rem] text-subtle tabular">{c.done}/{c.total}</span>}</div>
                   </article>
                 );
               })}
-              {!list.length && <p className="px-2 py-6 text-center text-[0.83rem] text-subtle">Drop tasks here</p>}
+              {!list.length && <p className="px-2 py-6 text-center text-[0.83rem] text-subtle">{phone ? "Nothing here" : "Drop tasks here"}</p>}
             </div>
             {st === "not_started" && <Button variant="ghost" size="sm" icon={Plus} className="mt-2 justify-start" onClick={() => openQuickAdd({ kind: "task" })}>Add task</Button>}
           </section>
@@ -269,7 +284,7 @@ function Groups({ groups, hideCourse }: { groups: { key: string; label: string; 
       {groups.filter((g) => g.rows.length).map((g) => (
         <section key={g.key}>
           <h2 className="mb-2.5 flex items-center gap-2.5 font-display text-[calc(1.15rem*var(--display-scale))]"><Dot color={g.color} size={9} />{g.label}<span className="font-sans text-[0.84rem] font-normal tracking-normal text-subtle tabular">{g.rows.length}</span></h2>
-          <div className="surface px-5 py-1">{g.rows.map((t) => <TaskRow key={t.id} task={t} hideCourse={hideCourse} />)}</div>
+          <div className="surface px-5 py-1 phone:px-4">{g.rows.map((t) => <TaskRow key={t.id} task={t} hideCourse={hideCourse} />)}</div>
         </section>
       ))}
     </div>

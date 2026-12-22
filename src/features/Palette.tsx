@@ -5,7 +5,9 @@ import { Dialog } from "radix-ui";
 import { Dot, Kbd } from "@/components/ui";
 import type { EntityType } from "@/lib/types";
 import { keepOpenForWindowFrame } from "@/features/WindowFrame";
+import { BackLayer } from "@/lib/back";
 import { formatDay, relativeDue } from "@/lib/utils";
+import { usePhone } from "@/lib/phone";
 import { updateSettings, useData } from "@/store/data";
 import { startTimer } from "@/store/timer";
 import { routeForEntity, useUI } from "@/store/ui";
@@ -66,7 +68,8 @@ export function CommandPalette() {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay fixed inset-0 z-50 bg-black/30" />
-        <Dialog.Content aria-describedby={undefined} onInteractOutside={keepOpenForWindowFrame} className="dialog fixed top-[14vh] left-1/2 z-50 w-[min(620px,92vw)] -translate-x-1/2 overflow-hidden rounded-lg border border-border-strong bg-card text-fg shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)] focus:outline-none">
+        <Dialog.Content aria-describedby={undefined} onInteractOutside={keepOpenForWindowFrame} className="dialog fixed top-[14vh] left-1/2 z-50 w-[min(620px,92vw)] -translate-x-1/2 overflow-hidden rounded-lg border border-border-strong bg-card text-fg shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)] focus:outline-none phone:top-0 phone:left-0 phone:w-full phone:translate-x-0 phone:rounded-none phone:border-0 phone:pt-[env(safe-area-inset-top)]">
+          <BackLayer />
           <Dialog.Title className="sr-only">Search and commands</Dialog.Title>
           <Inner close={() => setOpen(false)} />
         </Dialog.Content>
@@ -82,6 +85,7 @@ function Inner({ close }: { close: () => void }) {
   const recent = useData((s) => s.settings.recent);
   const settings = useData((s) => s.settings);
   const ui = useUI.getState();
+  const phone = usePhone();
 
   const openHit = (h: Hit) => {
     close();
@@ -114,6 +118,7 @@ function Inner({ close }: { close: () => void }) {
     ...NAV.filter((n) => n.page !== "calendar").map((n) => ({ label: `Go to ${n.label}`, icon: n.icon, run: run(() => ui.navigate(n.page)) })),
     { label: "Go to Settings", icon: PaletteIcon, run: run(() => ui.navigate("settings")), words: "preferences" },
   ];
+  if (phone) commands.splice(commands.findIndex((c) => c.label === "Keyboard shortcuts"), 1);
   const query = q.trim().toLowerCase();
   const shownCommands = query ? commands.filter((c) => query.split(/\s+/).every((w) => `${c.label} ${c.words ?? ""}`.toLowerCase().includes(w))) : commands.slice(0, 11);
   const results = searchHits(hits, q);
@@ -124,9 +129,10 @@ function Inner({ close }: { close: () => void }) {
       <div className="flex items-center gap-3 border-b border-border px-5">
         <Search size={17} className="text-subtle" aria-hidden />
         <Command.Input autoFocus value={q} onValueChange={setQ} placeholder={themes ? "Choose a theme" : "Search everything, or type a command"} onKeyDown={(e) => { if (themes && e.key === "Backspace" && !q) setThemes(false); }} className="h-14 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-subtle" />
-        <Kbd>Esc</Kbd>
+        <span className="phone:hidden"><Kbd>Esc</Kbd></span>
+        <button type="button" onClick={close} className="hidden h-11 cursor-pointer text-[0.93rem] text-accent-ink phone:block">Cancel</button>
       </div>
-      <Command.List className="max-h-[52vh] overflow-y-auto p-2">
+      <Command.List className="max-h-[52vh] overflow-y-auto overscroll-contain p-2 phone:h-[calc(var(--vvh)-3.6rem-env(safe-area-inset-top))] phone:max-h-none">
         {themes ? (
           <Group heading="Themes">
             {THEMES.filter((t) => t.name.toLowerCase().includes(query)).map((t) => (
@@ -156,7 +162,7 @@ function HitRow({ h, onSelect }: { h: Hit; onSelect: () => void }) {
 }
 
 const Row = ({ value, onSelect, icon, title, meta }: { value: string; onSelect: () => void; icon: ReactNode; title: string; meta?: string }) => (
-  <Command.Item value={value} onSelect={onSelect} className="flex h-10 cursor-pointer items-center gap-3 rounded-md px-3 text-[0.92rem] data-[selected=true]:bg-hover">
+  <Command.Item value={value} onSelect={onSelect} className="flex h-10 phone:h-12 cursor-pointer items-center gap-3 rounded-md px-3 text-[0.92rem] data-[selected=true]:bg-hover">
     <span className="flex w-4 justify-center text-muted">{icon}</span>
     <span className="flex-1 truncate">{title}</span>
     {meta && <span className="max-w-[45%] truncate text-[0.8rem] text-subtle">{meta}</span>}

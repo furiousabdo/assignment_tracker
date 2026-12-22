@@ -34,10 +34,10 @@ export function ArchivePage() {
           <SectionTitle>{g.label}<span className="ml-2.5 font-sans text-[0.85rem] font-normal tracking-normal text-subtle tabular">{g.items.length}</span></SectionTitle>
           <div className="surface divide-y divide-border px-5">
             {g.items.map((i) => (
-              <div key={i.id} className="flex items-center gap-4 py-2">
-                <button type="button" onClick={i.open} className="min-w-0 flex-1 cursor-pointer truncate rounded-sm text-left text-[0.92rem] hover:underline hover:underline-offset-4">{i.title}</button>
-                <CourseTag courseId={i.courseId} />
-                <span className="w-36 text-right text-[0.81rem] text-subtle">{i.meta}</span>
+              <div key={i.id} className="flex items-center gap-4 py-2 phone:gap-1">
+                <button type="button" onClick={i.open} className="min-w-0 flex-1 cursor-pointer truncate rounded-sm text-left text-[0.92rem] hover:underline hover:underline-offset-4">{i.title}{i.meta && <span className="hidden truncate text-[0.81rem] text-subtle phone:block">{i.meta}</span>}</button>
+                <CourseTag courseId={i.courseId} className="phone:hidden" />
+                <span className="w-36 phone:hidden text-right text-[0.81rem] text-subtle">{i.meta}</span>
                 <Button size="sm" variant="ghost" icon={ArchiveRestore} onClick={i.restore}>Restore</Button>
                 <IconButton icon={Trash2} size={15} label={`Delete ${i.title}`} onClick={i.remove} />
               </div>

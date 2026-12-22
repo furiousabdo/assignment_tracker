@@ -62,7 +62,7 @@ export function Dashboard() {
       <PageHeader title={<>{hello}{s.settings.name ? `, ${s.settings.name}` : ""}</>} description={<>{format(now, "EEEE, d MMMM")}. {message}</>}
         actions={<><Button icon={Sunrise} onClick={() => navigate("plan")}>Plan my day</Button><Button icon={ClipboardList} onClick={() => navigate("review")}>Weekly review</Button></>} />
 
-      <div className="mb-8 flex divide-x divide-border border-y border-border py-5">
+      <div className="figures mb-8 phone:mb-7">
         <Figure value={doneWeek} label="Done this week" sub={doneLast ? `${doneLast} last week` : undefined} />
         <Figure value={open.length} label="Remaining" />
         <Figure value={soon} label="Due in 7 days" />
@@ -70,17 +70,17 @@ export function Dashboard() {
         <Figure value={rate === null ? "–" : `${rate}%`} label="Of all work complete" />
       </div>
 
-      <div className="grid gap-x-9 gap-y-9 xl:grid-cols-[minmax(0,1fr)_23.5rem]">
-        <div className="min-w-0 space-y-9">
+      <div className="grid gap-x-9 gap-y-9 xl:grid-cols-[minmax(0,1fr)_23.5rem] phone:flex phone:flex-col phone:gap-8">
+        <div className="min-w-0 space-y-9 phone:contents phone:space-y-0">
           <section>
             <SectionTitle action={open.length > 6 && <LinkButton onClick={() => navigate("tasks")}>All {open.length} tasks</LinkButton>}>Today's priorities</SectionTitle>
-            <div className="surface px-5 py-1.5">
+            <div className="surface px-5 py-1.5 phone:px-4">
               {top.map((t) => <TaskRow key={t.id} task={t} />)}
               {!top.length && <EmptyState compact art="tasks" title={s.tasks.length ? "All clear" : "Nothing here yet"} description={s.tasks.length ? "Every task is finished." : "Your most pressing tasks will rise to the top of this list on their own."} action={<Button variant="primary" onClick={() => openQuickAdd({ kind: "assignment" })}>Add an assignment</Button>} />}
             </div>
           </section>
 
-          <section>
+          <section className="phone:order-1">
             <SectionTitle action={<LinkButton onClick={() => navigate("analytics")}>Analytics</LinkButton>}>This week</SectionTitle>
             <div className="surface pad">
               {days.some((d) => d.completed || d.minutes) ? (
@@ -106,7 +106,7 @@ export function Dashboard() {
           </section>
         </div>
 
-        <aside className="min-w-0 space-y-9">
+        <aside className="min-w-0 space-y-9 phone:contents phone:space-y-0">
           <NextUp />
 
           <section>
@@ -132,14 +132,14 @@ export function Dashboard() {
             ) : <p className="text-[0.88rem] leading-relaxed text-muted">No deadlines in the next three weeks. Dated tasks, milestones and exams appear here in order.</p>}
           </section>
 
-          <section>
+          <section className="phone:order-1">
             <SectionTitle action={<LinkButton onClick={() => { startTimer(); navigate("focus"); }}>Start a session</LinkButton>}>Focus this week</SectionTitle>
             <p className="text-[0.92rem]"><span className="font-semibold tabular">{formatHours(weekSecs)}h</span> <span className="text-muted">of your {goal}h goal</span></p>
             <Progress value={goal ? (weekSecs / 3600 / goal) * 100 : 0} label="Weekly study goal" className="mt-2.5" />
             <p className="mt-3 text-[0.85rem] text-muted">{plural(weekSessions.length, "session")}{streak > 0 ? `, ${streak}-day streak` : ""}. {formatHours(sumSeconds(s.focusSessions))}h in total.</p>
           </section>
 
-          <section>
+          <section className="phone:hidden">
             <SectionTitle>Quick actions</SectionTitle>
             <div className="-ml-3 grid grid-cols-2">
               <Button variant="ghost" icon={FileText} className="justify-start" onClick={() => openQuickAdd({ kind: "assignment" })}>Add assignment</Button>
@@ -153,7 +153,7 @@ export function Dashboard() {
       </div>
 
       {s.settings.showQuote && (
-        <blockquote className="mt-14 border-t border-border pt-6 text-center text-muted">
+        <blockquote className="mt-14 phone:mt-10 border-t border-border pt-6 text-center text-muted">
           <p className="font-display text-[1.08rem] text-balance italic">“{quote.text}”</p>
           <footer className="mt-1.5 text-[0.8rem] text-subtle">{quote.by}</footer>
         </blockquote>

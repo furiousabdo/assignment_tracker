@@ -27,12 +27,12 @@ export function NextUp() {
       <h2 className="font-display text-[calc(1.3rem*var(--display-scale))] leading-tight">What should I work on next?</h2>
       <div className="mt-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[0.84rem] text-muted">I have</span>
-          <Segmented label="Time available" value={time} onChange={(t) => { setTime(t); setSkip(0); }} options={TIMES.map((t) => ({ value: t, label: formatMinutes(Number(t)) }))} className="[&_button]:px-2" />
+          <span className="text-[0.84rem] text-muted phone:w-14 phone:shrink-0">I have</span>
+          <Segmented label="Time available" value={time} onChange={(t) => { setTime(t); setSkip(0); }} options={TIMES.map((t) => ({ value: t, label: formatMinutes(Number(t)) }))} className="[&_button]:px-2 phone:min-w-0 phone:flex-1" />
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[0.84rem] text-muted">My energy is</span>
-          <Segmented label="Energy" value={energy} onChange={(v) => { setEnergy(v); setSkip(0); }} options={[{ value: "low", label: "Low" }, { value: "normal", label: "Steady" }, { value: "high", label: "High" }]} />
+          <span className="text-[0.84rem] text-muted phone:w-14 phone:shrink-0"><span className="phone:hidden">My energy is</span><span className="hidden phone:inline">Energy</span></span>
+          <Segmented label="Energy" value={energy} onChange={(v) => { setEnergy(v); setSkip(0); }} options={[{ value: "low", label: "Low" }, { value: "normal", label: "Steady" }, { value: "high", label: "High" }]} className="phone:min-w-0 phone:flex-1" />
         </div>
       </div>
       {r ? (

@@ -35,8 +35,8 @@ function Form({ event }: { event: CalendarEvent }) {
       </>}>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Title" className="col-span-2"><Input autoFocus value={e.title} onChange={(x) => setE({ ...e, title: x.target.value })} onKeyDown={(x) => x.key === "Enter" && void save()} /></Field>
-        <Field label="Starts"><Input type="datetime-local" value={e.start} onChange={(x) => setE({ ...e, start: x.target.value })} /></Field>
-        <Field label="Ends"><Input type="datetime-local" value={e.end} onChange={(x) => setE({ ...e, end: x.target.value })} /></Field>
+        <Field label="Starts" className="phone:col-span-2"><Input type="datetime-local" value={e.start} onChange={(x) => setE({ ...e, start: x.target.value })} /></Field>
+        <Field label="Ends" className="phone:col-span-2"><Input type="datetime-local" value={e.end} onChange={(x) => setE({ ...e, end: x.target.value })} /></Field>
         <Field label="Kind"><Select<EventKind> label="Kind" value={e.kind} options={EVENT_KINDS} onChange={(v) => v && setE({ ...e, kind: v })} /></Field>
         <Field label="Course"><CourseSelect value={e.courseId} onChange={(courseId) => setE({ ...e, courseId })} /></Field>
         <div className="col-span-2 flex items-center justify-between text-[0.9rem]">All day<Switch label="All day" checked={e.allDay} onChange={(allDay) => setE({ ...e, allDay })} /></div>

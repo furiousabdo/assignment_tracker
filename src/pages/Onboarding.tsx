@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
 import { Button, Field, FieldGroup, Input } from "@/components/ui";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ThemeCard } from "@/features/ThemeCard";
+import { InstallSteps, useCanInstall } from "@/features/mobile";
+import { DEVICE } from "@/lib/native";
 import { Commit } from "@/features/TaskSheet";
 import { COURSE_COLORS } from "@/lib/constants";
 import { addSampleData } from "@/data/sample";
@@ -22,6 +24,7 @@ export function Onboarding() {
   const [rows, setRows] = useState([{ name: "", code: "" }]);
   const [busy, setBusy] = useState(false);
   const step = STEPS[i];
+  const canInstall = useCanInstall();
 
   const next = async () => {
     if (step === "name") await updateSettings({ name: name.trim().slice(0, 60) });
@@ -47,7 +50,7 @@ export function Onboarding() {
 
   const optional = ["name", "courses", "goal", "timer"].includes(step);
   const TITLES: Record<(typeof STEPS)[number], [string, string]> = {
-    welcome: ["Your academic life, beautifully organized.", "Assignments, projects, exams, study time and notes in one calm place. Everything stays on this computer: no account, no cloud."],
+    welcome: ["Your academic life, beautifully organized.", `Assignments, projects, exams, study time and notes in one calm place. Everything stays on this ${DEVICE}: no account, no cloud.`],
     name: ["What should we call you?", "Just for the greeting on your dashboard."],
     theme: ["Choose your atmosphere", "Six complete themes, each with a light and a dark side. You can change it any time."],
     courses: ["What are you taking?", "Add this semester's courses. Each one gets its own colour throughout the app."],
@@ -58,10 +61,10 @@ export function Onboarding() {
 
   return (
     <div className="wallpaper h-full overflow-y-auto bg-bg">
-      <div className="mx-auto flex min-h-full w-full max-w-[56rem] flex-col px-8 py-9">
+      <div className="mx-auto flex min-h-full w-full max-w-[56rem] flex-col px-8 py-9 phone:px-6 phone:pt-[calc(1.5rem+env(safe-area-inset-top))] phone:pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2.5"><LogoMark size={28} /><Wordmark className="text-[1.05rem]" /></div>
-        <motion.main key={step} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }} className="my-auto py-12">
-          <h1 className={`font-display leading-[1.1] text-balance ${step === "welcome" ? "max-w-[16ch] text-[calc(3.4rem*var(--display-scale))]" : "text-[calc(2.3rem*var(--display-scale))]"}`}>{TITLES[step][0]}</h1>
+        <motion.main key={step} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }} className="my-auto py-12 phone:py-8">
+          <h1 className={`font-display leading-[1.1] text-balance ${step === "welcome" ? "max-w-[16ch] text-[calc(3.4rem*var(--display-scale))] phone:text-[calc(2.6rem*var(--display-scale))]" : "text-[calc(2.3rem*var(--display-scale))] phone:text-[calc(1.9rem*var(--display-scale))]"}`}>{TITLES[step][0]}</h1>
           <p className="mt-4 max-w-[54ch] text-[1.02rem] leading-relaxed text-muted">{TITLES[step][1]}</p>
           <div className="mt-8">
             {step === "name" && <Input autoFocus aria-label="Your name" value={name} maxLength={60} placeholder="Your name" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void next()} className="h-12 max-w-sm text-[1.05rem]" />}
@@ -72,7 +75,7 @@ export function Onboarding() {
                 {rows.map((r, k) => (
                   <div key={k} className="flex items-center gap-2.5">
                     <Input autoFocus={k === rows.length - 1} aria-label={`Course ${k + 1} name`} placeholder="Course name" value={r.name} onChange={(e) => setRows(rows.map((x, j) => (j === k ? { ...x, name: e.target.value } : x)))} onKeyDown={(e) => { if (e.key === "Enter" && r.name.trim()) setRows([...rows, { name: "", code: "" }]); }} />
-                    <Input aria-label={`Course ${k + 1} code`} placeholder="Code" className="w-32" value={r.code} onChange={(e) => setRows(rows.map((x, j) => (j === k ? { ...x, code: e.target.value } : x)))} />
+                    <Input aria-label={`Course ${k + 1} code`} placeholder="Code" className="w-32 phone:w-24" value={r.code} onChange={(e) => setRows(rows.map((x, j) => (j === k ? { ...x, code: e.target.value } : x)))} />
                     <Button variant="ghost" aria-label="Remove row" className="px-2" disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, j) => j !== k))}><X size={16} /></Button>
                   </div>
                 ))}
@@ -109,7 +112,14 @@ export function Onboarding() {
                 <Button size="lg" disabled={busy} onClick={() => void finish(true)}>{busy ? "Setting up…" : "Explore with sample data"}</Button>
               </div>
             )}
-            {step === "welcome" && <Button variant="primary" size="lg" onClick={() => void next()}>Set up STUDIÉ<ArrowRight size={17} /></Button>}
+            {step === "welcome" && canInstall && (
+              <section className="surface pad mb-6 max-w-md">
+                <h2 className="font-display text-[1.25rem]">First, add it to your home screen</h2>
+                <p className="mt-1.5 text-[0.93rem] leading-relaxed text-muted">Then it opens like any other app, full screen and offline.</p>
+                <InstallSteps />
+              </section>
+            )}
+            {step === "welcome" && <Button variant={canInstall ? "ghost" : "primary"} size="lg" className={canInstall ? "-ml-5" : ""} onClick={() => void next()}>{canInstall ? "Continue in the browser" : "Set up STUDIÉ"}<ArrowRight size={17} /></Button>}
           </div>
         </motion.main>
         <footer className="flex h-11 items-center gap-3">

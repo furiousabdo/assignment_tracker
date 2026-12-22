@@ -8,7 +8,7 @@ import { format } from "date-fns";
 import { Button, IconButton, Input, Kbd, Menu, Modal, Popover, Tip } from "@/components/ui";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { APP_VERSION } from "@/lib/constants";
-import { notificationPermission, requestNotificationPermission, type NotifyPermission } from "@/lib/native";
+import { ALERTS, notificationPermission, requestNotificationPermission, type NotifyPermission } from "@/lib/native";
 import { cn, fromNow, modKey } from "@/lib/utils";
 import { clearNotifications, markAllNotificationsRead, markNotificationRead, updateSettings, useData } from "@/store/data";
 import { PHASE_LABEL, useTimer } from "@/store/timer";
@@ -179,7 +179,7 @@ export function TopBar() {
 
 // Notification center ---------------------------------------------------------------
 
-function NotificationCenter() {
+export function NotificationCenter() {
   const open = useUI((s) => s.notificationsOpen);
   const setOpen = useUI((s) => s.setNotificationsOpen);
   const all = useData((s) => s.notifications);
@@ -207,9 +207,9 @@ function NotificationCenter() {
       onOpenChange={setOpen}
       className="w-[23rem] p-0"
       trigger={
-        <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg">
+        <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg phone:size-11 phone:[&_svg]:size-5">
           <Bell size={17} strokeWidth={1.7} aria-hidden />
-          {unread > 0 && <span className="absolute top-1 right-1 size-2 rounded-full border-2 border-bg bg-danger box-content" />}
+          {unread > 0 && <span className="absolute top-1 right-1 phone:top-2.5 phone:right-2.5 size-2 rounded-full border-2 border-bg bg-danger box-content" />}
         </button>
       }
     >
@@ -224,10 +224,10 @@ function NotificationCenter() {
       </div>
       {reminders.enabled && reminders.desktop && perm !== "granted" && (
         <div className="mx-4 mb-2 rounded-md bg-card-2 p-3 text-[0.82rem] leading-relaxed text-muted">
-          {perm === "default" ? "Desktop alerts are off. Reminders still appear here." : "Your system is blocking desktop alerts for STUDIÉ. Reminders still appear here, and you can allow alerts in your system settings."}
+          {perm === "default" ? `${ALERTS} are off. Reminders still appear here.` : `Your system is blocking ${ALERTS.toLowerCase()} for STUDIÉ. Reminders still appear here, and you can allow alerts in your system settings.`}
           {perm === "default" && (
             <Button size="sm" className="mt-2" onClick={() => void requestNotificationPermission().then(setPerm)}>
-              Allow desktop alerts
+              Allow {ALERTS.toLowerCase()}
             </Button>
           )}
         </div>
@@ -255,7 +255,7 @@ export function Toasts() {
   const toasts = useUI((s) => s.toasts);
   const dismiss = useUI((s) => s.dismissToast);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-[100] flex w-[min(27rem,92vw)] -translate-x-1/2 flex-col gap-2">
+    <div aria-live="polite" className="pointer-events-none fixed bottom-5 phone:bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--kb))] left-1/2 z-[100] flex w-[min(27rem,92vw)] -translate-x-1/2 flex-col gap-2">
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
           <motion.div
@@ -348,7 +348,7 @@ export function Celebration() {
               transition={{ duration: 2.1, delay: p.d, ease: [0.15, 0.7, 0.4, 1] }}
             />
           ))}
-          <motion.div initial={{ opacity: 0, y: 12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3 }} className="max-w-md rounded-lg border border-border-strong bg-card px-8 py-6 text-center shadow-soft">
+          <motion.div initial={{ opacity: 0, y: 12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3 }} className="mx-5 max-w-md rounded-lg border border-border-strong bg-card px-8 py-6 text-center shadow-soft">
             <p className="font-display text-[1.4rem] leading-snug text-balance">{c.message}</p>
             <p className="mt-1.5 text-[0.9rem] text-muted">That one took real work.</p>
           </motion.div>
@@ -443,7 +443,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
     return (
       <div role="alert" className="mx-auto max-w-md py-24 text-center">
         <p className="font-display text-[1.4rem]">This page ran into a problem</p>
-        <p className="mt-2 text-[0.9rem] text-muted">Your data is saved. Try again, or open another page from the sidebar.</p>
+        <p className="mt-2 text-[0.9rem] text-muted">Your data is saved. Try again, or open another page.</p>
         <p className="mt-3 rounded-md bg-card-2 p-3 font-mono text-[0.78rem] break-words text-muted">{this.state.error.message}</p>
         <Button className="mt-5" onClick={() => this.setState({ error: null })}>Try again</Button>
       </div>

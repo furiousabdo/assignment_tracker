@@ -38,6 +38,17 @@ These builds are **not signed with a paid developer certificate**, so the first 
 
 [docs/PACKAGING.md](docs/PACKAGING.md) explains how to sign the builds and remove the warnings. For Windows, the free route is the Microsoft Store: see [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md).
 
+## On your phone
+
+STUDIÉ also runs as a web app on iPhone and Android, laid out for small screens. Open https://furiousabdo.github.io/assignment_tracker/ on the phone and add it to the home screen:
+
+- **iPhone:** Share, then **Add to Home Screen**. Do this before you start adding things: the home screen app keeps its own data, separate from Safari's.
+- **Android:** the browser menu, then **Add to home screen** or **Install app**.
+
+After the first visit it works offline. Its data stays on the phone and doesn't sync with your computer. To copy everything across once, use **Settings > Data and storage > Export** on one device and **Import** on the other. Importing replaces what is there.
+
+Reminders and the timer's chime need the app to be open. Files can only be attached in the desktop app.
+
 ## Run it from source
 
 You need [Node.js](https://nodejs.org) 22 or newer, the stable [Rust](https://rustup.rs) toolchain, and:
@@ -50,12 +61,13 @@ You need [Node.js](https://nodejs.org) 22 or newer, the stable [Rust](https://ru
 npm install
 npm run desktop:dev     # the desktop app, with live reload
 npm run dev             # the interface alone, at http://localhost:1420
+npm run build:web       # the phone web app, in dist-web
 npm test                # unit and database tests
 npm run typecheck
 npm run desktop:build   # installers for the computer you are on
 ```
 
-The browser version keeps its data in IndexedDB, separately from the desktop app. It is meant for development: it can't attach files or use native dialogs.
+The browser version keeps its data in IndexedDB, separately from the desktop app. A push to the default branch publishes it through `.github/workflows/web.yml`, once **Settings > Pages > Source** is set to **GitHub Actions**.
 
 ## Your data
 
@@ -88,6 +100,7 @@ src/store     state and every action that changes data
 src/features  shared pieces: task sheet, quick add, command palette
 src/pages     one file per screen
 src/theme     themes and appearance
+web           service worker, manifest and icons for the phone web app
 src-tauri     desktop shell, permissions and packaging
 store         Microsoft Store package and listing images
 ```

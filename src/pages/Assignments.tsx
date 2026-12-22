@@ -36,10 +36,10 @@ export function Assignments() {
       <PageHeader title="Assignments" description={open.length ? `${open.length} to hand in${late ? `, ${late} overdue` : ""}.` : undefined}
         actions={<Button variant="primary" icon={Plus} onClick={() => openQuickAdd({ kind: "assignment" })}>New assignment</Button>} />
       <div className="mb-5 flex flex-wrap items-center gap-2.5">
-        <Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "open", label: `To hand in (${open.length})` }, { value: "submitted", label: `Submitted (${all.length - open.length})` }]} />
-        <span className="flex-1" />
-        <CourseSelect size="sm" className="w-44" noneLabel="All courses" value={course} onChange={setCourse} />
-        <Select<TaskType> size="sm" label="Type" className="w-36" noneLabel="All types" value={type} onChange={setType} options={TASK_TYPES.filter((t) => ASSIGNMENT_TYPES.includes(t.value))} />
+        <Segmented className="phone:w-full" label="Show" value={tab} onChange={setTab} options={[{ value: "open", label: `To hand in (${open.length})` }, { value: "submitted", label: `Submitted (${all.length - open.length})` }]} />
+        <span className="flex-1 phone:hidden" />
+        <CourseSelect size="sm" className="w-44 phone:w-auto phone:min-w-0 phone:flex-1" noneLabel="All courses" value={course} onChange={setCourse} />
+        <Select<TaskType> size="sm" label="Type" className="w-36 phone:w-auto phone:min-w-0 phone:flex-1" noneLabel="All types" value={type} onChange={setType} options={TASK_TYPES.filter((t) => ASSIGNMENT_TYPES.includes(t.value))} />
       </div>
       {shown.length ? (
         <div className="surface divide-y divide-border">
@@ -48,7 +48,7 @@ export function Assignments() {
             const files = resources.filter((r) => r.taskId === t.id).length;
             const done = isSubmitted({ a, t });
             return (
-              <article key={t.id} className="grid grid-cols-[minmax(0,1fr)_11rem_16rem] items-center gap-6 px-6 py-[calc(1.05rem*var(--pad))] max-[1100px]:grid-cols-[minmax(0,1fr)_auto]">
+              <article key={t.id} className="grid grid-cols-[minmax(0,1fr)_11rem_16rem] items-center gap-6 px-6 py-[calc(1.05rem*var(--pad))] max-[1100px]:grid-cols-[minmax(0,1fr)_auto] phone:grid-cols-[minmax(0,1fr)] phone:gap-2.5 phone:px-4">
                 <div className="min-w-0">
                   <button type="button" onClick={() => openTask(t.id)} className="max-w-full cursor-pointer truncate rounded-sm text-left text-[1rem] font-medium hover:underline hover:underline-offset-4">{t.title}</button>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.83rem] text-muted">
@@ -63,7 +63,7 @@ export function Assignments() {
                   <div className="mb-1.5 flex justify-between text-[0.78rem] text-muted tabular"><span>{t.progress}%</span>{c && <span>{c.done} of {c.total} steps</span>}</div>
                   <Progress value={t.progress} label={`Progress on ${t.title}`} />
                 </div>
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-2 phone:justify-start [&>button:last-child]:phone:ml-auto">
                   {!done && isOpen(t) && <PriorityBadge p={prio.get(t.id)!} />}
                   <Button size="sm" icon={done ? undefined : Send} variant={done ? "ghost" : "secondary"} className={cn(!done && "ml-1")} onClick={() => void submitAssignment(t.id, !done)}>{done ? "Undo" : "Submit"}</Button>
                   <TaskMenu task={t} />

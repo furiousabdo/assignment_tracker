@@ -2,9 +2,8 @@
 //
 // • Desktop (Tauri): native SQLite through tauri-plugin-sql. The database file
 //   lives in the per-user app config directory and survives restarts/updates.
-// • Browser preview (`npm run dev` without Tauri): the same SQLite engine
-//   compiled to WebAssembly (sql.js), persisted to IndexedDB. This keeps the
-//   web preview fully functional for development and automated testing.
+// • Browser (the phone web app, and `npm run dev`): the same SQLite engine
+//   compiled to WebAssembly (sql.js), persisted to IndexedDB.
 //
 // Both drivers execute the exact same SQL, so there is one schema, one set of
 // migrations and no mock data layer.
@@ -51,32 +50,91 @@ const IDB_NAME = "studie";
 const IDB_STORE = "db";
 const IDB_KEY = "main";
 
-function idb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+// Kept open, so a save can start at once while the page is being closed.
+let connection: IDBDatabase | null = null;
+
+async function idb(): Promise<IDBDatabase> {
+  connection ??= await new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(IDB_NAME, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+  connection.onclose = () => (connection = null); // phones may drop it in the background
+  return connection;
 }
 
-async function idbGet(): Promise<Uint8Array | null> {
+/** Starts a transaction, reopening the connection if the system dropped it. */
+function begin(db: IDBDatabase, mode: IDBTransactionMode) {
+  try {
+    return db.transaction(IDB_STORE, mode);
+  } catch (e) {
+    connection = null;
+    throw e;
+  }
+}
+
+export async function idbGet<T>(key: string): Promise<T | null> {
   const db = await idb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, "readonly");
-    const r = tx.objectStore(IDB_STORE).get(IDB_KEY);
-    r.onsuccess = () => resolve((r.result as Uint8Array) ?? null);
+    const tx = begin(db, "readonly");
+    const r = tx.objectStore(IDB_STORE).get(key);
+    r.onsuccess = () => resolve((r.result as T) ?? null);
     r.onerror = () => reject(r.error);
   });
 }
 
-async function idbPut(data: Uint8Array) {
-  const db = await idb();
+async function idbWrite(change: (store: IDBObjectStore) => void, retry = true): Promise<void> {
+  let tx: IDBTransaction;
+  try {
+    tx = begin(connection ?? (await idb()), "readwrite");
+  } catch (e) {
+    if (!retry) throw e;
+    return idbWrite(change, false);
+  }
   return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, "readwrite");
-    tx.objectStore(IDB_STORE).put(data, IDB_KEY);
+    change(tx.objectStore(IDB_STORE));
+    tx.commit?.();
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    tx.onerror = tx.onabort = () => reject(tx.error);
+  });
+}
+export const idbPut = (key: string, value: unknown) => idbWrite((s) => s.put(value, key));
+export const idbDelete = (key: string) => idbWrite((s) => s.delete(key));
+
+export async function idbKeys(): Promise<string[]> {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const r = begin(db, "readonly").objectStore(IDB_STORE).getAllKeys();
+    r.onsuccess = () => resolve(r.result.map(String));
+    r.onerror = () => reject(r.error);
+  });
+}
+
+/** Sent on `window` when the browser couldn't store a change. */
+export const SAVE_FAILED = "studie:save-failed";
+/** Sent on `window` when a newer tab or window has taken over the database. */
+export const TAKEN_OVER = "studie:taken-over";
+
+let owner = false;
+
+/**
+ * Each tab holds the whole database in memory, so two open tabs would overwrite
+ * each other's work. The newest one takes over and the older one stops saving.
+ */
+async function takeOwnership() {
+  if (owner || !navigator.locks) return void (owner = true);
+  await new Promise<void>((resolve) => {
+    navigator.locks
+      .request("studie-db", { steal: true }, () => {
+        owner = true;
+        resolve();
+        return new Promise(() => {}); // held until the page closes
+      })
+      .catch(() => {
+        owner = false;
+        window.dispatchEvent(new Event(TAKEN_OVER));
+      });
   });
 }
 
@@ -125,21 +183,29 @@ export async function createBrowserDriver(): Promise<SqlDriver> {
     import("sql.js/dist/sql-wasm.wasm?url"),
   ]);
   const SQL = await initSqlJs({ locateFile: () => wasmUrl });
-  const saved = await idbGet().catch(() => null);
+  await takeOwnership();
+  // A failed read must stop here. Starting empty would overwrite the saved data.
+  const saved = await idbGet<Uint8Array>(IDB_KEY);
   const db = saved ? new SQL.Database(saved) : new SQL.Database();
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const flush = () => idbPut(db.export()).catch((e) => console.error("[studie] persist failed", e));
+  const flush = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    if (!owner) return;
+    idbPut(IDB_KEY, db.export()).catch((e) => {
+      console.error("[studie] persist failed", e);
+      window.dispatchEvent(new Event(SAVE_FAILED));
+    });
+  };
   const persist = () => {
     if (timer) clearTimeout(timer);
     timer = setTimeout(flush, 250);
   };
-  window.addEventListener("beforeunload", () => {
-    if (timer) {
-      clearTimeout(timer);
-      void flush();
-    }
-  });
-  return wrapSqlJs(db, "browser", persist, "IndexedDB (browser preview)");
+  // Phones close apps in the background without warning, so save on the way out.
+  const leaving = () => timer && flush();
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && leaving());
+  window.addEventListener("pagehide", leaving);
+  return wrapSqlJs(db, "browser", persist, "This browser, on this device");
 }
 
 export async function createDriver(): Promise<SqlDriver> {

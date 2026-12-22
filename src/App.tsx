@@ -1,12 +1,16 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { TipProvider } from "@/components/ui";
 import { Button } from "@/components/ui";
 import { CommandPalette } from "@/features/Palette";
 import { EventDialog } from "@/features/EventDialog";
 import { QuickAdd } from "@/features/QuickAdd";
 import { Celebration, ConfirmDialog, ErrorBoundary, ShortcutsDialog, Sidebar, Toasts, TopBar, useGlobalShortcuts } from "@/features/shell";
+import { PhoneHeader, TabBar, useWakeLock } from "@/features/mobile";
 import { TaskSheet } from "@/features/TaskSheet";
 import { dailyBackup } from "@/data/backup";
+import { isTauri, SAVE_FAILED, TAKEN_OVER } from "@/data/driver";
+import { usePhone } from "@/lib/phone";
+import { cn } from "@/lib/utils";
 import { ArchivePage } from "@/pages/Archive";
 import { Assignments } from "@/pages/Assignments";
 import { CalendarPage } from "@/pages/CalendarPage";
@@ -22,7 +26,8 @@ import { Settings } from "@/pages/Settings";
 import { Tasks } from "@/pages/Tasks";
 import { initData, useData } from "@/store/data";
 import { startReminderLoop } from "@/store/reminders";
-import { useUI, type Page } from "@/store/ui";
+import { restoreTimer, useTimer } from "@/store/timer";
+import { toast, useUI, type Page } from "@/store/ui";
 import { useApplyTheme } from "@/theme/useTheme";
 
 const Analytics = lazy(() => import("@/pages/Analytics").then((m) => ({ default: m.Analytics })));
@@ -44,8 +49,36 @@ export function App() {
   useEffect(() => {
     if (!ready || !onboarded) return;
     dailyBackup().catch((e) => console.error("[studie] daily backup failed", e));
-    return startReminderLoop();
+    const stopTimer = restoreTimer();
+    const stopReminders = startReminderLoop();
+    // Asks the browser not to clear the data when the device runs low on space.
+    if (!isTauri()) void navigator.storage?.persist?.().catch(() => undefined);
+    return () => {
+      stopTimer?.();
+      stopReminders();
+    };
   }, [ready, onboarded]);
+  const [takenOver, setTakenOver] = useState(false);
+  useEffect(() => {
+    const failed = () => toast({ title: "Your last change isn't saved", description: "The browser couldn't store it. Free up some space, then export your data in Settings.", tone: "error", duration: 12_000 });
+    const moved = () => setTakenOver(true);
+    window.addEventListener(SAVE_FAILED, failed);
+    window.addEventListener(TAKEN_OVER, moved);
+    return () => {
+      window.removeEventListener(SAVE_FAILED, failed);
+      window.removeEventListener(TAKEN_OVER, moved);
+    };
+  }, []);
+
+  if (takenOver) {
+    return (
+      <div role="alert" className="flex h-full flex-col items-center justify-center p-10 text-center">
+        <h1 className="font-display text-[1.7rem]">STUDIÉ is open somewhere else</h1>
+        <p className="mt-2 max-w-md text-[0.93rem] leading-relaxed text-muted">It's running in another tab or window on this device. Only one can be open at a time, so your work can't be overwritten.</p>
+        <Button className="mt-5" variant="primary" onClick={() => location.reload()}>Use it here</Button>
+      </div>
+    );
+  }
 
   if (error) {
     return (
@@ -72,24 +105,28 @@ function Workspace() {
   const focusMode = useUI((s) => s.focusMode);
   const main = useRef<HTMLElement>(null);
   const Current = PAGES[route.page];
+  const phone = usePhone();
+  const focusing = useTimer((s) => s.status === "running" && s.phase === "focus");
+  useWakeLock(!isTauri() && focusing && (route.page === "focus" || focusMode));
   // Notes switch inside the page; everything else is a new screen.
   const key = route.page === "notes" || route.page === "settings" ? route.page : `${route.page}/${route.id ?? ""}`;
   useEffect(() => {
     main.current?.scrollTo({ top: 0 });
   }, [key]);
   return (
-    <div className="flex h-full bg-bg">
-      <Sidebar />
-      <div className="wallpaper flex min-w-0 flex-1 flex-col">
-        <TopBar />
+    <div className={cn("flex h-full bg-bg", phone && "flex-col")}>
+      {phone ? <PhoneHeader /> : <Sidebar />}
+      <div className={cn("wallpaper flex min-w-0 flex-1 flex-col", phone && "min-h-0")}>
+        {!phone && <TopBar />}
         <main ref={main} className="min-h-0 flex-1 overflow-y-auto">
-          <div key={key} className="animate-in mx-auto w-full max-w-[84rem] px-[clamp(1.5rem,3.2vw,3.25rem)] pt-9 pb-16">
+          <div key={key} className="animate-in mx-auto w-full max-w-[84rem] px-[clamp(1.5rem,3.2vw,3.25rem)] pt-9 pb-16 phone:pt-6 phone:pr-[max(1.25rem,env(safe-area-inset-right))] phone:pb-24 phone:pl-[max(1.25rem,env(safe-area-inset-left))]">
             <ErrorBoundary resetKey={key}>
               <Suspense fallback={null}><Current /></Suspense>
             </ErrorBoundary>
           </div>
         </main>
       </div>
+      {phone && <TabBar />}
       <TaskSheet />
       <EventDialog />
       <QuickAdd />

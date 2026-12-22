@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Ellipsis, GripVertical, Lock, PanelRightClose, Pin, Play, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Ellipsis, GripVertical, Lock, PanelRightClose, Pin, Play, Plus, Trash2, X } from "lucide-react";
 import { AutoText, Button, CheckCircle, Field, FieldGroup, IconButton, Input, LinkButton, Menu, Modal, Progress, Scale, Select, Sheet } from "@/components/ui";
 import { PRIORITIES, RECURRENCES, TASK_STATUSES, TASK_TYPES } from "@/lib/constants";
 import type { PriorityLabel, Recurrence, Task, TaskStatus, TaskType } from "@/lib/types";
+import { usePhone } from "@/lib/phone";
 import { clamp, cn, formatMinutes, fromNow } from "@/lib/utils";
 import {
   addDependency, addNote, addSubtask, deleteSubtask, removeDependency, reorderSubtasks, saveTemplate, setTaskTags, submitAssignment, toggleTaskComplete,
@@ -29,7 +30,7 @@ export function TaskSheet() {
 
 export function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <section className="border-t border-border px-7 py-5">
+    <section className="border-t border-border px-7 py-5 phone:px-5">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-[0.95rem] font-semibold">{title}</h3>
         {action}
@@ -69,6 +70,7 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
   const tagIds = data.taskTags.filter((t) => t.taskId === task.id).map((t) => t.tagId);
   const milestones = data.milestones.filter((m) => m.projectId === task.projectId);
   const done = task.status === "completed";
+  const phone = usePhone();
   const [step, setStep] = useState("");
   const [why, setWhy] = useState(false);
   const [drag, setDrag] = useState<string | null>(null);
@@ -84,9 +86,15 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
     setDrag(null);
   };
 
+  const moveStep = (from: number, to: number) => {
+    const ids = subs.map((s) => s.id);
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    void reorderSubtasks(task.id, ids);
+  };
+
   return (
     <>
-      <div data-tauri-drag-region="deep" className="flex h-[4.2rem] shrink-0 items-center gap-1.5 border-b border-border pr-[calc(1rem+var(--controls-w))] pl-7">
+      <div data-tauri-drag-region="deep" className="flex h-[4.2rem] shrink-0 items-center gap-1.5 border-b border-border pr-[calc(1rem+var(--controls-w))] pl-7 phone:h-15 phone:gap-1 phone:pr-2 phone:pl-5">
         {asg ? (
           <Button size="sm" variant={asg.submittedAt ? "secondary" : "primary"} onClick={() => void submitAssignment(task.id, !asg.submittedAt)}>
             {asg.submittedAt ? "Undo submission" : "Mark submitted"}
@@ -96,24 +104,24 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
         )}
         <Button size="sm" variant="ghost" icon={Play} onClick={() => { startTimer({ taskId: task.id }); onClose(); navigate("focus"); }}>Focus</Button>
         <span className="flex-1" />
-        <span className="mr-1 truncate text-[0.76rem] text-subtle">Saved {fromNow(task.updatedAt)}</span>
+        <span className="mr-1 truncate text-[0.76rem] text-subtle phone:hidden">Saved {fromNow(task.updatedAt)}</span>
         <IconButton icon={Pin} label={task.pinned ? "Unpin" : "Pin"} active={task.pinned} onClick={() => set({ pinned: !task.pinned })} />
         <Menu
           label="Task actions"
           items={[...taskMenuItems(task).slice(3), "separator", { label: "Save as template", icon: Plus, onSelect: () => setTplName(task.title) }]}
-          trigger={<button type="button" aria-label="More actions" className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"><Ellipsis size={17} /></button>}
+          trigger={<button type="button" aria-label="More actions" className="inline-flex size-8 phone:size-10 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"><Ellipsis size={17} /></button>}
         />
-        <IconButton icon={PanelRightClose} label="Close panel" onClick={onClose} />
+        <IconButton icon={phone ? X : PanelRightClose} label="Close panel" onClick={onClose} />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-10">
-        <div className="px-7 pt-6 pb-5">
+        <div className="px-7 pt-6 pb-5 phone:px-5 phone:pt-4">
           <AutoText multiline required aria-label="Title" rows={1} value={task.title} maxLength={300} onSave={(title) => set({ title: title.trim() })} className="-ml-2 min-h-0 resize-none border-transparent bg-transparent px-2 py-1 font-display text-[1.55rem] leading-snug [field-sizing:content] hover:border-border" />
           <AutoText multiline aria-label="Description" placeholder="Add a description" value={task.description} onSave={(description) => set({ description })} className="mt-1 -ml-2 min-h-10 resize-none border-transparent bg-transparent px-2 py-1 text-muted [field-sizing:content] hover:border-border" />
         </div>
 
-        <div className="mx-7 mb-6 rounded-md bg-card-2 p-4">
-          <div className="flex items-center gap-3">
+        <div className="mx-7 mb-6 rounded-md bg-card-2 p-4 phone:mx-5">
+          <div className="flex items-center gap-3 phone:flex-col phone:items-start phone:gap-2">
             <PriorityBadge p={p} />
             <p className="flex-1 text-[0.86rem] leading-relaxed text-muted">{p.explanation}</p>
           </div>
@@ -136,7 +144,7 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-x-5 gap-y-4 px-7 pb-6">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-4 px-7 pb-6 phone:gap-x-3 phone:px-5">
           <Field label="Status"><Select<TaskStatus> label="Status" value={task.status} options={TASK_STATUSES} onChange={(v) => v && set({ status: v })} /></Field>
           <Field label="Type"><Select<TaskType> label="Type" value={task.type} options={TASK_TYPES} onChange={(v) => v && set({ type: v })} /></Field>
           <Field label="Course"><CourseSelect value={task.courseId} onChange={(courseId) => set({ courseId })} /></Field>
@@ -160,12 +168,19 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
         </div>
 
         <Section title={subs.length ? `Steps, ${subs.filter((s) => s.done).length} of ${subs.length}` : "Steps"}>
-          {subs.map((s) => (
-            <div key={s.id} draggable onDragStart={() => setDrag(s.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => dropOn(s.id)} className={cn("group flex items-center gap-2.5 py-0.5", drag === s.id && "opacity-40")}>
-              <GripVertical size={14} className="-ml-4 cursor-grab text-subtle opacity-0 group-hover:opacity-100" aria-hidden />
+          {subs.map((s, i) => (
+            <div key={s.id} draggable={!phone} onDragStart={() => setDrag(s.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => dropOn(s.id)} className={cn("group flex items-center gap-2.5 py-0.5", drag === s.id && "opacity-40")}>
+              <GripVertical size={14} className="-ml-4 cursor-grab text-subtle opacity-0 group-hover:opacity-100 phone:hidden" aria-hidden />
               <CheckCircle size={17} checked={s.done} label={s.title} onChange={() => void updateSubtask(s.id, { done: !s.done })} />
               <AutoText required aria-label="Step" value={s.title} onSave={(title) => void updateSubtask(s.id, { title: title.trim() })} className={cn("h-8 border-transparent bg-transparent px-1.5", s.done && "text-subtle line-through")} />
-              <IconButton icon={Trash2} size={14} label="Delete step" onClick={() => void deleteSubtask(s.id)} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />
+              {phone ? (
+                <Menu label={`Actions for ${s.title}`} trigger={<button type="button" aria-label={`Actions for ${s.title}`} className="-mr-2 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-subtle"><Ellipsis size={16} /></button>}
+                  items={[
+                    ...(i > 0 ? [{ label: "Move up", icon: ArrowUp, onSelect: () => moveStep(i, i - 1) }] : []),
+                    ...(i < subs.length - 1 ? [{ label: "Move down", icon: ArrowDown, onSelect: () => moveStep(i, i + 1) }] : []),
+                    { label: "Delete step", icon: Trash2, danger: true, onSelect: () => void deleteSubtask(s.id) },
+                  ]} />
+              ) : <IconButton icon={Trash2} size={14} label="Delete step" onClick={() => void deleteSubtask(s.id)} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100" />}
             </div>
           ))}
           <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void addSubtask(task.id, step); setStep(""); }}>
@@ -209,7 +224,7 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
           {notes.map((n) => <LinkButton key={n.id} className="mt-2.5 block" onClick={() => { onClose(); navigate("notes", n.id); }}>{n.title || "Untitled note"}</LinkButton>)}
         </Section>
 
-        <p className="px-7 pt-2 text-[0.76rem] text-subtle">Created {fromNow(task.createdAt)}{task.completedAt && `, completed ${fromNow(task.completedAt)}`}</p>
+        <p className="px-7 phone:px-5 pt-2 text-[0.76rem] text-subtle">Created {fromNow(task.createdAt)}{task.completedAt && `, completed ${fromNow(task.completedAt)}`}</p>
       </div>
 
       <Modal open={tplName !== null} onClose={() => setTplName(null)} title="Save as template" description="Reuse this task's type, course, ratings and steps from Quick add." width={420}

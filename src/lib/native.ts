@@ -4,6 +4,10 @@
 import { isTauri } from "@/data/driver";
 import { downloadText, isSafeFilePath, isValidUrl } from "./utils";
 
+/** What the interface calls the thing it is running on. */
+export const DEVICE = isTauri() ? "computer" : "device";
+export const ALERTS = isTauri() ? "Desktop alerts" : "Alerts";
+
 // Notifications ---------------------------------------------------------------
 
 export type NotifyPermission = "granted" | "denied" | "default" | "unsupported";
@@ -41,7 +45,10 @@ export async function sendDesktopNotification(title: string, body: string): Prom
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("notify", { title, body });
     } else {
-      new Notification(title, { body });
+      // Phones only accept notifications that come from the service worker.
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.showNotification(title, { body, icon: "icons/icon-192.png" });
+      else new Notification(title, { body });
     }
     return true;
   } catch {
