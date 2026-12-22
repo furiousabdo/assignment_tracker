@@ -65,15 +65,24 @@ jobs:
           if (-not (Test-Path $db)) { throw "The database was not created" }
           Stop-Process $app
           Write-Host "Installed to $($exe.FullName), database at $db"
-          # Leave a clean machine for the Store package test below.
-          Start-Process (Get-ChildItem $exe.DirectoryName -Filter uninstall.exe).FullName -ArgumentList "/S" -Wait
-          Start-Sleep 5
-          Remove-Item "$env:APPDATA/app.studie.desktop" -Recurse -Force
+      - uses: actions/upload-artifact@v7
+        with: { name: windows-app, path: src-tauri/target/x86_64-pc-windows-msvc/release/studie.exe, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshot-windows, path: windows.png, if-no-files-found: ignore }
+
+  store:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: windows-app, path: app }
       - name: Pack the Microsoft Store version
         shell: pwsh
         run: |
           New-Item -ItemType Directory store-package | Out-Null
-          try { ./store/build-msix.ps1 -Out "$PWD/store-package/STUDIE-Store-x64.msix" }
+          try { ./store/build-msix.ps1 -Exe "$PWD/app/studie.exe" -Out "$PWD/store-package/STUDIE-Store-x64.msix" }
           catch { Write-Output "::error title=MSIX packaging::$_"; throw }
       - uses: actions/upload-artifact@v7
         with: { name: STUDIE-Store, path: store-package, if-no-files-found: error }
@@ -84,7 +93,7 @@ jobs:
           catch { Write-Output "::error title=MSIX launch test::$_"; throw }
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: screenshots-windows, path: "windows*.png", if-no-files-found: ignore }
+        with: { name: screenshot-store, path: windows-store.png, if-no-files-found: ignore }
 
   # Intel Macs build both architectures. The launch test then runs on each kind of Mac.
   macos:
@@ -138,3 +147,44 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "screenshot-macos-${{ matrix.chip }}", path: macos.png, if-no-files-found: ignore }
+
+  # Publishes a GitHub release the first time the default branch has a new version
+  # number. A version that is already published is never changed. Windows doesn't
+  # wait for the Mac build, which can queue for a long time.
+  release-windows:
+    needs: windows
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: STUDIE-Windows, path: installers }
+      - id: publish
+        run: |
+          version=$(jq -r .version package.json)
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "v$version" <<< "$published"; then
+            echo "v$version is already published."
+            exit 0
+          fi
+          gh release create "v$version" installers/* --target "$GITHUB_SHA" --title "STUDIÉ $version" --notes-file docs/RELEASE_NOTES.md
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+  release-macos:
+    needs: [release-windows, macos-launch]
+    if: needs.release-windows.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: STUDIE-macOS, path: installers }
+      - run: gh release upload "$TAG" installers/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-windows.outputs.tag }}

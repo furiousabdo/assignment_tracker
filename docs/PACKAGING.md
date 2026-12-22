@@ -16,7 +16,7 @@ For a smaller Mac file, build one chip only: `npm run tauri build -- --target aa
 ## Releasing a new version
 
 1. Change the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
-2. Push, wait for the workflow, and download the artifacts.
+2. Update `docs/RELEASE_NOTES.md` and push to the default branch. The workflow builds and tests the installers, then attaches them to a new GitHub release.
 3. Keep the identifier `app.studie.desktop`. Changing it gives people a new, empty data folder.
 
 ## macOS signing

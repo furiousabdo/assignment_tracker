@@ -26,12 +26,9 @@ Press `Ctrl K` (or `Cmd K`) to search or run any command, and `N` to add somethi
 
 ## Install
 
-Installers are built by GitHub Actions. Open the latest successful run on the **Actions** tab and download an artifact (you need to be signed in to GitHub):
+**[Download STUDIÉ for Windows](https://github.com/furiousabdo/assignment_tracker/releases/latest/download/STUDIE-Windows-x64-setup.exe)** (Windows 10 or 11, 64-bit), then open the file.
 
-| Computer | Artifact | File |
-| --- | --- | --- |
-| Windows 10 or 11, 64-bit | `STUDIE-Windows` | `STUDIE-Windows-x64-setup.exe` (or the `.msi`) |
-| Mac, Apple Silicon or Intel, macOS 11+ | `STUDIE-macOS` | `STUDIE-macOS-universal.dmg` |
+The [latest release](https://github.com/furiousabdo/assignment_tracker/releases/latest) lists every available installer, including an `.msi`. The Mac version, `STUDIE-macOS-universal.dmg` (macOS 11 or newer, Apple Silicon or Intel), is added there once its build passes.
 
 These builds are **not signed with a paid developer certificate**, so the first launch shows a warning:
 
