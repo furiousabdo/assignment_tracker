@@ -57,7 +57,7 @@ export function byWeek(tasks: Task[], sessions: FocusSession[], weeks: number, w
     const due = tasks.filter((t) => t.dueDate && t.dueDate >= todayKey(start) && t.dueDate <= todayKey(end < now ? end : now) && (isOpen(t) || isDone(t)));
     return {
       key: todayKey(start),
-      label: format(start, "MMM d"),
+      label: format(start, "d MMM"),
       completed: completedBetween(tasks, start, end).length,
       hours: +(sumSeconds(sessionsBetween(sessions, start, end)) / 3600).toFixed(1),
       due: due.length,

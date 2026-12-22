@@ -64,16 +64,29 @@ export function relativeDue(day: string | null | undefined, time?: string | null
   if (n === 0) return `Today${t}`;
   if (n === 1) return `Tomorrow${t}`;
   if (n < 7) return `${format(parseDay(day)!, "EEEE")}${t}`;
-  return format(parseDay(day)!, "MMM d");
+  return formatDay(day, daysFar(n) ? "d MMM yyyy" : "d MMM");
 }
+
+const daysFar = (n: number) => n > 300;
+
+/** 12 or 24 hour time, whichever this device uses. */
+const hour12 = (() => {
+  try {
+    return new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12 ?? false;
+  } catch {
+    return false;
+  }
+})();
+export const formatClock = (d: Date) => format(d, hour12 ? "h:mm a" : "HH:mm");
+export const formatHour = (d: Date) => format(d, hour12 ? "h a" : "HH:mm");
 
 export function formatTime(time: string | null | undefined) {
   if (!time) return "";
   const d = parse(time, "HH:mm", new Date());
-  return isValid(d) ? format(d, "h:mm a") : time;
+  return isValid(d) ? formatClock(d) : time;
 }
 
-export function formatDay(day: string | null | undefined, pattern = "EEE, MMM d") {
+export function formatDay(day: string | null | undefined, pattern = "EEE d MMM") {
   const d = parseDay(day);
   return d ? format(d, pattern) : "—";
 }

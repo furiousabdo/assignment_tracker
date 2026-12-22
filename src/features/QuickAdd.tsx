@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { addDays, addHours, format, startOfHour } from "date-fns";
 import { ChevronDown } from "lucide-react";
-import { Button, Field, FieldGroup, Input, Modal, Scale, Segmented, Select, Textarea } from "@/components/ui";
-import { ASSIGNMENT_TYPES, COURSE_COLORS, EVENT_KINDS, EXAM_FORMATS, PRIORITIES, TASK_TYPES } from "@/lib/constants";
+import { Button, Field, FieldGroup, Input, Modal, RadioGroup, Scale, Segmented, Select, Textarea } from "@/components/ui";
+import { ASSIGNMENT_TYPES, COLOR_NAMES, COURSE_COLORS, EVENT_KINDS, EXAM_FORMATS, PRIORITIES, TASK_TYPES } from "@/lib/constants";
 import type { EventKind, ExamFormat, PriorityLabel, TaskType } from "@/lib/types";
 import { usePhone } from "@/lib/phone";
 import { cn, todayKey } from "@/lib/utils";
 import { addCourse, addEvent, addExam, addNote, addProject, addTask, deleteTemplate, useData } from "@/store/data";
-import { toast, useUI, type QuickAddKind, type QuickAddPreset } from "@/store/ui";
+import { confirmAction, toast, useUI, type QuickAddKind, type QuickAddPreset } from "@/store/ui";
 import { CourseSelect, ProjectSelect, TagPicker } from "./task-parts";
 
 const KINDS: { value: QuickAddKind; label: string }[] = [
@@ -47,12 +47,12 @@ const TITLE_PLACEHOLDER: Record<QuickAddKind, string> = {
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Colour" className="flex flex-wrap items-center gap-2">
-      {COURSE_COLORS.map((c) => (
-        <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={c} onClick={() => onChange(c)} className={cn("size-7 cursor-pointer rounded-full ring-offset-2 ring-offset-card", value === c && "ring-2 ring-fg")} style={{ background: c }} />
+    <RadioGroup label="Colour" className="flex flex-wrap items-center gap-2">
+      {COURSE_COLORS.map((c, i) => (
+        <button key={c} type="button" role="radio" aria-checked={value === c} tabIndex={value === c || (i === 0 && !COURSE_COLORS.includes(value)) ? 0 : -1} aria-label={COLOR_NAMES[i]} onClick={() => onChange(c)} className={cn("size-7 cursor-pointer rounded-full ring-offset-2 ring-offset-card", value === c && "ring-2 ring-fg")} style={{ background: c }} />
       ))}
       <input type="color" aria-label="Custom colour" value={value} onChange={(e) => onChange(e.target.value)} className="h-7 w-9 cursor-pointer rounded-sm border border-border-strong bg-card p-0.5" />
-    </div>
+    </RadioGroup>
   );
 }
 
@@ -147,6 +147,13 @@ function Form({ preset, onClose }: { preset: QuickAddPreset; onClose: () => void
     }
   };
 
+  // A stray tap outside shouldn't throw away what was typed.
+  const leave = async () => {
+    const typed = [title, body, steps].some((t) => t.trim());
+    if (typed && !(await confirmAction({ title: "Discard what you typed?", description: "It hasn't been added yet.", confirmLabel: "Discard", tone: "danger" }))) return;
+    onClose();
+  };
+
   const isTask = kind === "task" || kind === "assignment";
   const phone = usePhone();
   const [expanded, setExpanded] = useState(false);
@@ -156,7 +163,7 @@ function Form({ preset, onClose }: { preset: QuickAddPreset; onClose: () => void
   const err = (f: string) => error?.field === f && <p role="alert" className="mt-1.5 text-[0.8rem] text-danger">{error.text}</p>;
 
   return (
-    <Modal open onClose={onClose} title="Quick add" width={620}
+    <Modal open onClose={() => void leave()} title="Quick add" width={620}
       footer={<><span className="mr-auto text-[0.8rem] text-subtle phone:hidden">Enter in the title to save</span><Button variant="ghost" onClick={() => void submit(true)}>Add and open</Button><Button variant="primary" className="phone:flex-1" disabled={busy} onClick={() => void submit()}>Add {kind}</Button></>}>
       <Segmented label="What to add" value={kind} onChange={(k) => { setKind(k); setError(null); }} options={KINDS} className="mb-5 phone:mb-3 phone:flex-wrap" />
       <Input autoFocus enterKeyHint="done" aria-label="Title" aria-invalid={error?.field === "title"} placeholder={TITLE_PLACEHOLDER[kind]} value={title} maxLength={300}

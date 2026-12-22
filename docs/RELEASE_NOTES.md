@@ -1,9 +1,14 @@
 STUDIÉ is an offline planner for tasks, assignments, projects, exams and focus sessions.
 
-## New in 1.1.0
+## New in 1.2.0
 
-- **A new window on Windows.** The standard title bar is gone. The app now reaches the top of the window, with its own minimize, maximize and close buttons that match your theme.
-- Finished work on the task board no longer reads as overdue.
+- **Undo for more things.** Completing, archiving and bulk editing tasks can now be undone, and the message waits while you reach for it.
+- **Much faster with a lot of work.** Long task lists, the board and the calendar open far more quickly.
+- **Repeating tasks behave.** Reopening one no longer creates a second copy, and finishing one late moves on to the next date that is still ahead.
+- **Nothing typed by accident is lost.** Quick add and the event window ask before throwing away your text. Closing the app in the middle of a focus session keeps it, paused.
+- **Calendar.** Events that last several days show on every day they cover in the agenda and on phones.
+- **Always today.** Dates, priorities and overdue work stay right when the app is left open overnight.
+- Easier to read text in every theme, one date and time style throughout, longer task titles, and better keyboard and screen reader support.
 
 Installing this over an earlier version keeps your data.
 

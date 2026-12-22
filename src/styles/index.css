@@ -285,11 +285,9 @@ body[data-scroll-locked]:not(:has(.sheet)) .window-drag { display: block; }
   :root { font-size: calc(16px * var(--font-scale, 1)); }
   body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; touch-action: manipulation; }
 
-  .figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.1rem 0.75rem; padding-block: 1.1rem; }
-  .figures > * { grid-column: span 2; border: 0 !important; padding: 0; }
-  .figures > :nth-child(n + 4) { grid-column: span 3; }
+  .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem 0.75rem; padding-block: 1.1rem; }
+  .figures > * { border: 0 !important; padding: 0; }
   .figures:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .figures:has(> :nth-child(4):last-child) > * { grid-column: span 1; }
 
   @keyframes studie-rise { from { transform: translateY(2.5rem); opacity: 0; } }
   .dialog, .sheet { animation: studie-rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

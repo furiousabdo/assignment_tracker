@@ -7,7 +7,7 @@ import { AutoText, Button, EmptyState, Field, IconButton, PageHeader, Progress, 
 import { CourseTag, DueText, PriorityBadge, TaskRow } from "@/features/task-parts";
 import { isOpen, remainingMinutes } from "@/lib/priority";
 import { completedBetween, isOverdue, sessionsBetween, sumSeconds } from "@/lib/stats";
-import { formatHours, formatMinutes, plural, todayKey } from "@/lib/utils";
+import { formatClock, formatHours, formatMinutes, plural, todayKey } from "@/lib/utils";
 import { saveReview, updateTask, useData } from "@/store/data";
 import { useBlocked, usePriorities } from "@/store/selectors";
 import { startTimer } from "@/store/timer";
@@ -37,7 +37,7 @@ export function Plan() {
         <section>
           <SectionTitle>On the desk today</SectionTitle>
           {planned.length ? <div className="surface px-5 py-1.5">{planned.map((t) => <TaskRow key={t.id} task={t} trailing={<IconButton icon={ArrowRight} size={15} label="Move to tomorrow" onClick={() => void updateTask(t.id, { plannedFor: todayKey(addDays(new Date(), 1)) })} />} />)}</div> : <EmptyState compact art="tasks" title="Nothing chosen yet" description="Pick from the suggestions. Two or three real things make a good day." />}
-          {schedule.length > 0 && <div className="mt-7"><p className="mb-2 text-[0.9rem] font-medium">Already in your calendar</p>{schedule.map((e) => <p key={e.id} className="flex gap-4 py-1 text-[0.9rem]"><span className="w-28 text-muted tabular">{e.allDay ? "All day" : `${format(new Date(e.start), "HH:mm")} to ${format(new Date(e.end), "HH:mm")}`}</span>{e.title}</p>)}</div>}
+          {schedule.length > 0 && <div className="mt-7"><p className="mb-2 text-[0.9rem] font-medium">Already in your calendar</p>{schedule.map((e) => <p key={e.id} className="flex gap-4 py-1 text-[0.9rem]"><span className="w-40 shrink-0 text-muted tabular">{e.allDay ? "All day" : `${formatClock(new Date(e.start))} to ${formatClock(new Date(e.end))}`}</span>{e.title}</p>)}</div>}
         </section>
         <section>
           <SectionTitle>Suggested, by priority</SectionTitle>

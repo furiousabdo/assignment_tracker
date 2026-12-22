@@ -113,6 +113,8 @@ export const COURSE_COLORS = [
   "#C27C6B", // clay
 ];
 
+export const COLOR_NAMES = ["Caramel", "Sage", "Violet", "Rose", "Steel blue", "Ochre", "Eucalyptus", "Orchid", "Terracotta", "Slate teal", "Olive", "Clay"];
+
 export const TYPE_COLORS: Record<TaskType, string> = {
   assignment: "#B4835A",
   essay: "#9C6B98",

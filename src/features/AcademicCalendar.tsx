@@ -10,11 +10,11 @@ import "@/styles/calendar.css";
 import { Button, EmptyState, IconButton, Menu, Segmented } from "@/components/ui";
 import { EVENT_KINDS, TYPE_COLORS } from "@/lib/constants";
 import { usePhone } from "@/lib/phone";
-import { cn, daysUntil, parseDay, todayKey } from "@/lib/utils";
+import { cn, daysUntil, formatClock, formatHour, parseDay, todayKey } from "@/lib/utils";
 import { updateEvent, updateExam, updateMilestone, updateProject, updateTask, useData } from "@/store/data";
 import { useCourseMap } from "@/store/selectors";
 import { toast, useUI } from "@/store/ui";
-import { landOn, PhoneMonth } from "./PhoneMonth";
+import { daysOf, landOn, PhoneMonth } from "./PhoneMonth";
 
 type Kind = "task" | "project" | "milestone" | "exam" | "event";
 interface Item {
@@ -50,7 +50,7 @@ const ICON = { task: null, project: FolderKanban, milestone: Flag, exam: Graduat
 function Chip({ event: e }: EventProps<Item>) {
   const Icon = ICON[e.kind];
   return (
-    <span className={cn("flex min-w-0 items-center gap-1.5", e.done && "opacity-55")}>
+    <span className={cn("flex min-w-0 items-center gap-1.5", e.done && "opacity-80")}>
       {e.done ? <Check size={11} strokeWidth={3} className="shrink-0" /> : Icon && <Icon size={12} strokeWidth={2} className="shrink-0" />}
       <span className={cn("truncate", e.done && "line-through")}>{e.title}</span>
       {e.repeats && <Repeat size={10} className="shrink-0 opacity-60" />}
@@ -129,7 +129,7 @@ export function AcademicCalendar({ only }: { only?: "tasks" }) {
     const nextAll = !!isAllDay || (wasAll && view === "month");
     const safeEnd = !nextAll && end <= start ? addHours(start, 1) : wasAll && !nextAll ? addHours(start, 1) : end;
     await write(day, time, start, safeEnd, nextAll);
-    toast({ title: `Moved to ${format(start, time ? "EEE d MMM, HH:mm" : "EEE d MMM")}`, description: i.title, action: { label: "Undo", onClick: () => void write(todayKey(prev.start), prev.allDay ? null : format(prev.start, "HH:mm"), prev.start, prev.end, prev.allDay) } });
+    toast({ title: `Moved to ${format(start, "EEE d MMM")}${time ? `, ${formatClock(start)}` : ""}`, description: i.title, action: { label: "Undo", onClick: () => void write(todayKey(prev.start), prev.allDay ? null : format(prev.start, "HH:mm"), prev.start, prev.end, prev.allDay) } });
   };
 
   // The floating button on a phone adds to the day you're looking at.
@@ -147,7 +147,7 @@ export function AcademicCalendar({ only }: { only?: "tasks" }) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h2 className="mr-2 font-display text-[calc(1.45rem*var(--display-scale))] leading-none phone:mr-0 phone:flex-1 phone:text-[calc(1.6rem*var(--display-scale))]">{title}</h2>
+        <h2 aria-live="polite" className="mr-2 font-display text-[calc(1.45rem*var(--display-scale))] leading-none phone:mr-0 phone:flex-1 phone:text-[calc(1.6rem*var(--display-scale))]">{title}</h2>
         <IconButton icon={ChevronLeft} label="Earlier" onClick={() => go(-1)} />
         <IconButton icon={ChevronRight} label="Later" onClick={() => go(1)} />
         <Button size="sm" onClick={() => setDate(new Date())}>Today</Button>
@@ -166,7 +166,7 @@ export function AcademicCalendar({ only }: { only?: "tasks" }) {
             localizer={localizer} events={items} view={view as View} date={date} toolbar={false} popup selectable resizable
             onView={(v) => setView(v as V)} onNavigate={setDate} views={["month", "week", "day"]}
             scrollToTime={new Date(1970, 0, 1, 8)} step={30} timeslots={2} longPressThreshold={200}
-            formats={{ dayFormat: (d: Date) => format(d, "EEE d"), weekdayFormat: (d: Date) => format(d, "EEE"), dateFormat: (d: Date) => format(d, "d"), timeGutterFormat: (d: Date) => format(d, "HH:mm"), eventTimeRangeFormat: ({ start, end }: { start: Date; end: Date }) => `${format(start, "HH:mm")} to ${format(end, "HH:mm")}` }}
+            formats={{ dayFormat: (d: Date) => format(d, "EEE d"), weekdayFormat: (d: Date) => format(d, "EEE"), dateFormat: (d: Date) => format(d, "d"), timeGutterFormat: formatHour, eventTimeRangeFormat: ({ start, end }: { start: Date; end: Date }) => `${formatClock(start)} to ${formatClock(end)}` }}
             draggableAccessor={() => true} resizableAccessor={(e) => e.kind === "event"}
             onEventDrop={(x) => void move(x)} onEventResize={(x) => void move(x)}
             onSelectEvent={open}
@@ -189,9 +189,11 @@ export function AcademicCalendar({ only }: { only?: "tasks" }) {
 
 function Agenda({ items, from, onOpen }: { items: Item[]; from: Date; onOpen: (i: Item) => void }) {
   const to = addDays(from, 60);
-  const list = items.filter((i) => i.start >= from && i.start < to).sort((a, b) => todayKey(a.start).localeCompare(todayKey(b.start)) || Number(b.allDay) - Number(a.allDay) || a.start.getTime() - b.start.getTime());
-  if (!list.length) return <EmptyState art="calendar" title="Nothing scheduled" description="The next 60 days are open." />;
-  const days = [...new Set(list.map((i) => todayKey(i.start)))];
+  const first = todayKey(from), end = todayKey(to);
+  const byDay = new Map<string, Item[]>();
+  for (const i of items) for (const k of daysOf(i)) if (k >= first && k < end) byDay.set(k, [...(byDay.get(k) ?? []), i]);
+  const days = [...byDay.keys()].sort();
+  if (!days.length) return <EmptyState art="calendar" title="Nothing scheduled" description="The next 60 days are open." />;
   return (
     <div className="surface px-6 py-2 phone:px-4">
       {days.map((d) => {
@@ -201,10 +203,10 @@ function Agenda({ items, from, onOpen }: { items: Item[]; from: Date; onOpen: (i
           <section key={d} className="flex gap-8 border-b border-border py-4 last:border-0 phone:flex-col phone:gap-2">
             <h3 className="w-28 shrink-0 phone:flex phone:w-full phone:items-baseline phone:gap-2"><span className={cn("block text-[0.98rem] font-semibold", n === 0 && "text-accent-ink")}>{n === 0 ? "Today" : n === 1 ? "Tomorrow" : format(at, "EEEE")}</span><span className="text-[0.82rem] text-muted">{format(at, "d MMMM")}</span></h3>
             <ul className="min-w-0 flex-1 space-y-0.5">
-              {list.filter((i) => todayKey(i.start) === d).map((i) => (
+              {byDay.get(d)!.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.getTime() - b.start.getTime()).map((i) => (
                 <li key={i.id}>
                   <button type="button" onClick={() => onOpen(i)} className="flex w-full cursor-pointer items-center gap-4 rounded-md px-2 py-1.5 text-left hover:bg-hover phone:gap-3 phone:px-0 phone:py-2.5">
-                    <span className="w-14 phone:w-11 text-[0.82rem] text-muted tabular">{i.allDay ? "" : format(i.start, "HH:mm")}</span>
+                    <span className="w-18 phone:w-16 text-[0.82rem] whitespace-nowrap text-muted tabular">{i.allDay || todayKey(i.start) !== d ? "" : formatClock(i.start)}</span>
                     <span className="size-2 shrink-0 rounded-full" style={{ background: i.color }} />
                     <span className={cn("min-w-0 flex-1 truncate text-[0.92rem]", i.done && "text-subtle line-through")}>{i.title}</span>
                     <span className="text-[0.82rem] text-muted phone:max-w-[35%] phone:truncate">{i.meta}</span>

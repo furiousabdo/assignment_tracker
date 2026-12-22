@@ -9,6 +9,7 @@ import {
   type ButtonHTMLAttributes,
   type ComponentProps,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
@@ -316,13 +317,14 @@ export function SelectBox({ checked, onChange, label }: { checked: boolean | "mi
 
 export function Segmented<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; icon?: LucideIcon }[]; label: string; className?: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("no-bar inline-flex max-w-full overflow-x-auto rounded-md bg-card-2 p-[3px]", className)}>
+    <RadioGroup label={label} className={cn("no-bar inline-flex max-w-full overflow-x-auto rounded-md bg-card-2 p-[3px]", className)}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           role="radio"
           aria-checked={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
           className={cn(
             "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-[0.82rem] phone:h-9 phone:flex-1 phone:justify-center phone:text-[0.87rem] font-medium whitespace-nowrap text-muted transition-colors hover:text-fg",
@@ -333,20 +335,21 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
           {o.label}
         </button>
       ))}
-    </div>
+    </RadioGroup>
   );
 }
 
 /** 1–5 scale shown as five ticks. */
 export function Scale({ value, onChange, label, low = "Low", high = "High" }: { value: number; onChange: (v: number) => void; label: string; low?: string; high?: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-9 items-center gap-1">
+    <RadioGroup label={label} className="flex h-9 items-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
           type="button"
           role="radio"
           aria-checked={value === n}
+          tabIndex={value === n ? 0 : -1}
           aria-label={`${n} of 5${n === 1 ? `, ${low}` : n === 5 ? `, ${high}` : ""}`}
           onClick={() => onChange(n)}
           className="group flex h-full flex-1 cursor-pointer items-center"
@@ -355,7 +358,7 @@ export function Scale({ value, onChange, label, low = "Low", high = "High" }: { 
         </button>
       ))}
       <span className="w-7 text-right text-[0.8rem] text-muted tabular">{value}/5</span>
-    </div>
+    </RadioGroup>
   );
 }
 
@@ -440,7 +443,10 @@ export interface MenuItem {
   color?: string;
 }
 
-export function Menu({ trigger, items, align = "end", label }: { trigger: ReactNode; items: (MenuItem | "separator" | { heading: string })[]; align?: "start" | "end"; label?: string }) {
+type MenuEntry = MenuItem | "separator" | { heading: string };
+
+/** Pass a function for `items` in long lists, so they are only built when the menu opens. */
+export function Menu({ trigger, items, align = "end", label }: { trigger: ReactNode; items: MenuEntry[] | (() => MenuEntry[]); align?: "start" | "end"; label?: string }) {
   return (
     <RMenu.Root>
       <RMenu.Trigger asChild>{trigger}</RMenu.Trigger>
@@ -453,7 +459,17 @@ export function Menu({ trigger, items, align = "end", label }: { trigger: ReactN
           onClick={(e) => e.stopPropagation()}
           className="pop z-[70] max-h-[70vh] min-w-48 overflow-y-auto rounded-md border border-border-strong bg-card p-1 text-fg shadow-soft"
         >
-          {items.map((it, i) =>
+          <MenuItems items={items} />
+        </RMenu.Content>
+      </RMenu.Portal>
+    </RMenu.Root>
+  );
+}
+
+function MenuItems({ items }: { items: MenuEntry[] | (() => MenuEntry[]) }) {
+  return (
+    <>
+          {(typeof items === "function" ? items() : items).map((it, i) =>
             it === "separator" ? (
               <RMenu.Separator key={i} className="my-1 h-px bg-border" />
             ) : "heading" in it ? (
@@ -476,9 +492,7 @@ export function Menu({ trigger, items, align = "end", label }: { trigger: ReactN
               </RMenu.Item>
             ),
           )}
-        </RMenu.Content>
-      </RMenu.Portal>
-    </RMenu.Root>
+    </>
   );
 }
 
@@ -500,6 +514,30 @@ export function Popover({ trigger, children, align = "end", open, onOpenChange, 
   );
 }
 
+/** Arrow keys move within a radio group and Tab leaves it, as in any native one. */
+function roving(e: KeyboardEvent<HTMLElement>) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  const edge = { Home: 0, End: -1 }[e.key];
+  if (step === undefined && edge === undefined) return;
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")];
+  const at = all.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  e.preventDefault();
+  const next = all.at(step === undefined ? edge! : (at + step) % all.length)!;
+  next.focus();
+  next.click();
+}
+
+export function RadioGroup({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // With nothing chosen yet, Tab still has to reach the first option.
+  useEffect(() => {
+    const all = [...(ref.current?.querySelectorAll<HTMLElement>("[role=radio]") ?? [])];
+    if (all.length && !all.some((r) => r.tabIndex === 0)) all[0].tabIndex = 0;
+  });
+  return <div ref={ref} role="radiogroup" aria-label={label} className={className} onKeyDown={roving}>{children}</div>;
+}
+
 // Display -------------------------------------------------------------------------
 
 export function Dot({ color, size = 8, className }: { color: string; size?: number; className?: string }) {
@@ -509,7 +547,7 @@ export function Dot({ color, size = 8, className }: { color: string; size?: numb
 export function Progress({ value, color, label, className }: { value: number; color?: string; label?: string; className?: string }) {
   const v = Math.max(0, Math.min(100, value));
   return (
-    <div role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? "Progress"} className={cn("h-1.5 w-full overflow-hidden rounded-full bg-card-2", className)}>
+    <div role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? "Progress"} className={cn("h-1.5 w-full overflow-hidden rounded-full bg-card-2", className)}>
       <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${v}%`, background: color ?? "var(--accent)" }} />
     </div>
   );

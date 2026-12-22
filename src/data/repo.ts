@@ -35,6 +35,17 @@ export async function insert(key: TableKey, obj: object) {
   await db().execute(sql, values);
 }
 
+/** Saves several rows together: either all of them are stored or none. */
+export async function saveMany(rows: [TableKey, object][], mode: "INSERT" | "INSERT OR REPLACE" = "INSERT") {
+  if (!rows.length) return;
+  await db().batch(
+    rows.map(([key, obj]) => {
+      const { cols, values } = toRow(TABLES[key], obj as Record<string, unknown>);
+      return { sql: `${mode} INTO ${TABLES[key].table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`, params: values };
+    }),
+  );
+}
+
 export async function upsert(key: TableKey, obj: object) {
   const def = TABLES[key];
   const { cols, values } = toRow(def, obj as Record<string, unknown>);

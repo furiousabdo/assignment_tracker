@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { format } from "date-fns";
 import { Bell, Database, Download, HardDriveDownload, Info, Paintbrush, RotateCcw, SlidersHorizontal, Trash2, Upload, User } from "lucide-react";
-import { AutoText, Button, Dot, IconButton, Input, PageHeader, Segmented, Select, Switch } from "@/components/ui";
+import { AutoText, Button, Dot, IconButton, Input, PageHeader, RadioGroup, Segmented, Select, Switch } from "@/components/ui";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { applySnapshot, createBackup, deleteBackup, listBackups, parseSnapshot, restoreBackup, type BackupInfo } from "@/data/backup";
 import { clearAll, dbInfo, exportSnapshot } from "@/data/repo";
@@ -15,7 +15,7 @@ import { ALERTS, DEVICE, notificationPermission, openJsonFile, requestNotificati
 import { DEFAULT_WEIGHTS } from "@/lib/priority";
 import type { PriorityWeights, Settings as S } from "@/lib/types";
 import { usePhone } from "@/lib/phone";
-import { cn, plural, todayKey } from "@/lib/utils";
+import { cn, formatClock, plural, todayKey } from "@/lib/utils";
 import { isIOS, isInstalled, isWebApp } from "@/pwa";
 import { deleteTag, deleteThemeConfig, reload, saveThemeConfig, updateSettings, updateTag, useData } from "@/store/data";
 import { checkReminders } from "@/store/reminders";
@@ -81,15 +81,15 @@ function Appearance() {
     <>
       <Group title="Theme">
         <div className="mb-5"><Segmented<S["mode"]> label="Mode" value={s.mode} onChange={(mode) => set({ mode })} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Match system" }]} /></div>
-        <div role="radiogroup" aria-label="Themes" className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-3">
+        <RadioGroup label="Themes" className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-3">
           {THEMES.map((t) => <ThemeCard key={t.id} theme={t} mode={r.mode} selected={!s.customThemeId && s.themeId === t.id} onSelect={() => set({ themeId: t.id, customThemeId: null, accent: null, headingFont: null, bodyFont: null, ...(t.id === "midnight" && s.mode === "light" ? { mode: "dark" as const } : {}) })} />)}
-        </div>
+        </RadioGroup>
       </Group>
       {configs.length > 0 && (
         <Group title="Your themes">
-          <div role="radiogroup" aria-label="Your themes" className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-3">
+          <RadioGroup label="Your themes" className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-3">
             {configs.map((c) => <div key={c.id} className="relative"><ThemeCard theme={{ ...themeById(c.base), display: c.overrides.headingFont ?? themeById(c.base).display }} mode={c.mode} accent={c.overrides.accent} name={c.name} selected={s.customThemeId === c.id} onSelect={() => set({ customThemeId: c.id, themeId: c.base, mode: s.mode === "system" ? "system" : c.mode })} /><IconButton icon={Trash2} size={14} label={`Delete ${c.name}`} className="absolute right-0 bottom-1" onClick={() => void deleteThemeConfig(c.id)} /></div>)}
-          </div>
+          </RadioGroup>
         </Group>
       )}
       <Group title="Make it yours">
@@ -101,7 +101,7 @@ function Appearance() {
         <Row label="Corners" hint={`${r.radius} px`}><div className="w-60"><Commit label="Corner radius" min={0} max={16} step={1} value={r.radius} onSave={(radius) => tweak({ radius })} /></div></Row>
         <div className="py-3.5">
           <p className="mb-3 text-[0.92rem]">Background</p>
-          <div role="radiogroup" aria-label="Background" className="grid grid-cols-3 gap-3 sm:grid-cols-6">{WALLPAPERS.map((w) => <button key={w.id} type="button" role="radio" aria-checked={r.wallpaper === w.id} onClick={() => tweak({ wallpaper: w.id })} className="cursor-pointer text-left"><span className={cn("block h-16 rounded-md border border-border-strong", r.wallpaper === w.id && "border-accent ring-2 ring-accent")} style={{ background: wallpaperCss(w.id, r.palette), backgroundColor: "var(--bg)" }} /><span className="mt-1.5 block text-[0.8rem] text-muted">{w.label}</span></button>)}</div>
+          <RadioGroup label="Background" className="grid grid-cols-3 gap-3 sm:grid-cols-6">{WALLPAPERS.map((w) => <button key={w.id} type="button" role="radio" aria-checked={r.wallpaper === w.id} tabIndex={r.wallpaper === w.id ? 0 : -1} onClick={() => tweak({ wallpaper: w.id })} className="cursor-pointer text-left"><span className={cn("block h-16 rounded-md border border-border-strong", r.wallpaper === w.id && "border-accent ring-2 ring-accent")} style={{ background: wallpaperCss(w.id, r.palette), backgroundColor: "var(--bg)" }} /><span className="mt-1.5 block text-[0.8rem] text-muted">{w.label}</span></button>)}</RadioGroup>
         </div>
       </Group>
       <Group title="Save this look" intro="Keeps the current theme, mode, accent, fonts, corners and background together."><form className="flex max-w-md gap-2" onSubmit={(e) => { e.preventDefault(); void save(); }}><Input aria-label="Theme name" placeholder={`My ${r.theme.name}`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /><Button type="submit" variant="primary">Save theme</Button></form></Group>
@@ -198,7 +198,7 @@ function Data() {
     toast({ title: "Import complete", tone: "success" });
   });
   const restore = (b: BackupInfo) => run("Couldn't restore that backup", async () => {
-    if (!(await confirmAction({ title: "Restore this backup?", description: `STUDIÉ goes back to how it was on ${format(b.createdAt, "d MMMM 'at' HH:mm")}. The current state is backed up first, so you can return to it.`, confirmLabel: "Restore" }))) return;
+    if (!(await confirmAction({ title: "Restore this backup?", description: `STUDIÉ goes back to how it was on ${format(b.createdAt, "d MMMM")} at ${formatClock(b.createdAt)}. The current state is backed up first, so you can return to it.`, confirmLabel: "Restore" }))) return;
     await restoreBackup(b.name);
     toast({ title: "Backup restored", tone: "success" });
   });
@@ -219,7 +219,7 @@ function Data() {
       </Group>
       <Group title="Backups" intro="One is made automatically each day you open STUDIÉ, and before anything that replaces your data. The latest eight automatic backups are kept.">
         <Button icon={HardDriveDownload} disabled={busy} onClick={() => void run("Couldn't make a backup", async () => { await createBackup(); toast({ title: "Backup saved", tone: "success" }); })}>Back up now</Button>
-        <div className="mt-3">{backups.map((b) => <div key={b.name} className="flex items-center gap-3 border-b border-border py-1.5 text-[0.9rem] last:border-0 phone:gap-2"><span className="w-52 phone:w-auto tabular">{format(b.createdAt, "d MMM yyyy, HH:mm")}</span><span className="flex-1 text-muted">{b.automatic ? "Automatic" : "Manual"}</span><Button size="sm" variant="ghost" disabled={busy} onClick={() => void restore(b)}>Restore</Button><IconButton icon={Trash2} size={15} label="Delete backup" onClick={() => void run("Couldn't delete that backup", async () => { if (await confirmAction({ title: "Delete this backup?", confirmLabel: "Delete", tone: "danger" })) await deleteBackup(b.name); })} /></div>)}{!backups.length && <p className="py-2 text-[0.89rem] text-muted">No backups yet.</p>}</div>
+        <div className="mt-3">{backups.map((b) => <div key={b.name} className="flex items-center gap-3 border-b border-border py-1.5 text-[0.9rem] last:border-0 phone:gap-2"><span className="w-52 phone:w-auto tabular">{format(b.createdAt, "d MMM yyyy")}, {formatClock(b.createdAt)}</span><span className="flex-1 text-muted">{b.automatic ? "Automatic" : "Manual"}</span><Button size="sm" variant="ghost" disabled={busy} onClick={() => void restore(b)}>Restore</Button><IconButton icon={Trash2} size={15} label="Delete backup" onClick={() => void run("Couldn't delete that backup", async () => { if (await confirmAction({ title: "Delete this backup?", confirmLabel: "Delete", tone: "danger" })) await deleteBackup(b.name); })} /></div>)}{!backups.length && <p className="py-2 text-[0.89rem] text-muted">No backups yet.</p>}</div>
       </Group>
       <Group title="Clear data">
         {sample && <Row label="Remove the sample semester" hint="Deletes only the sample. Anything you added inside a sample project goes with it."><Button size="sm" disabled={busy} onClick={() => void run("Couldn't remove the sample", async () => { if (await confirmAction({ title: "Remove the sample semester?", description: "Your own courses, tasks and notes stay.", confirmLabel: "Remove sample" })) { await createBackup(true); await removeSampleData(); toast({ title: "Sample removed", tone: "success" }); } })}>Remove sample</Button></Row>}

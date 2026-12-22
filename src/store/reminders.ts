@@ -76,5 +76,11 @@ export async function checkReminders() {
 export function startReminderLoop() {
   void checkReminders();
   const id = setInterval(() => void checkReminders(), 60_000);
-  return () => clearInterval(id);
+  // Timers stop while a phone or laptop sleeps, so look again on waking.
+  const back = () => document.visibilityState === "visible" && void checkReminders();
+  document.addEventListener("visibilitychange", back);
+  return () => {
+    clearInterval(id);
+    document.removeEventListener("visibilitychange", back);
+  };
 }

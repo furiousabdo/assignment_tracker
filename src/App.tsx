@@ -11,26 +11,42 @@ import { dailyBackup } from "@/data/backup";
 import { isTauri, SAVE_FAILED, TAKEN_OVER } from "@/data/driver";
 import { usePhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
-import { ArchivePage } from "@/pages/Archive";
-import { Assignments } from "@/pages/Assignments";
-import { CalendarPage } from "@/pages/CalendarPage";
-import { Courses } from "@/pages/Courses";
 import { Dashboard } from "@/pages/Dashboard";
-import { Exams } from "@/pages/Exams";
 import { Focus, FocusMode } from "@/pages/Focus";
-import { Notes } from "@/pages/Notes";
 import { Onboarding } from "@/pages/Onboarding";
-import { Plan, Review } from "@/pages/Planning";
-import { Projects } from "@/pages/Projects";
-import { Settings } from "@/pages/Settings";
 import { Tasks } from "@/pages/Tasks";
 import { initData, useData } from "@/store/data";
+import { startClock, useClock } from "@/store/clock";
 import { startReminderLoop } from "@/store/reminders";
 import { restoreTimer, useTimer } from "@/store/timer";
 import { toast, useUI, type Page } from "@/store/ui";
 import { useApplyTheme } from "@/theme/useTheme";
 
-const Analytics = lazy(() => import("@/pages/Analytics").then((m) => ({ default: m.Analytics })));
+// The dashboard, tasks and timer load with the app. Everything else is fetched in
+// the background once it is on screen, so opening the app doesn't wait for it.
+const LOADERS: (() => Promise<unknown>)[] = [];
+function page<K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) {
+  LOADERS.push(load);
+  return lazy(() => load().then((m) => ({ default: m[name] })));
+}
+const CalendarPage = page(() => import("@/pages/CalendarPage"), "CalendarPage");
+const Assignments = page(() => import("@/pages/Assignments"), "Assignments");
+const Projects = page(() => import("@/pages/Projects"), "Projects");
+const Exams = page(() => import("@/pages/Exams"), "Exams");
+const Courses = page(() => import("@/pages/Courses"), "Courses");
+const Notes = page(() => import("@/pages/Notes"), "Notes");
+const Settings = page(() => import("@/pages/Settings"), "Settings");
+const Plan = page(() => import("@/pages/Planning"), "Plan");
+const Review = page(() => import("@/pages/Planning"), "Review");
+const ArchivePage = page(() => import("@/pages/Archive"), "ArchivePage");
+const Analytics = page(() => import("@/pages/Analytics"), "Analytics");
+
+async function loadPages() {
+  for (const load of LOADERS) {
+    await new Promise((r) => ("requestIdleCallback" in window ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 60)));
+    await load().catch(() => undefined); // tried again when the page is opened
+  }
+}
 
 const PAGES: Record<Page, React.ComponentType> = {
   dashboard: Dashboard, tasks: Tasks, assignments: Assignments, projects: Projects, exams: Exams, calendar: CalendarPage, courses: Courses,
@@ -51,11 +67,14 @@ export function App() {
     dailyBackup().catch((e) => console.error("[studie] daily backup failed", e));
     const stopTimer = restoreTimer();
     const stopReminders = startReminderLoop();
+    const stopClock = startClock();
+    void loadPages();
     // Asks the browser not to clear the data when the device runs low on space.
     if (!isTauri()) void navigator.storage?.persist?.().catch(() => undefined);
     return () => {
       stopTimer?.();
       stopReminders();
+      stopClock();
     };
   }, [ready, onboarded]);
   const [takenOver, setTakenOver] = useState(false);
@@ -106,6 +125,7 @@ function Workspace() {
   const main = useRef<HTMLElement>(null);
   const Current = PAGES[route.page];
   const phone = usePhone();
+  useClock((s) => s.day); // a new day redraws every screen
   const focusing = useTimer((s) => s.status === "running" && s.phase === "focus");
   useWakeLock(!isTauri() && focusing && (route.page === "focus" || focusMode));
   // Notes switch inside the page; everything else is a new screen.

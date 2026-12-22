@@ -1,16 +1,25 @@
 import { useMemo, useRef } from "react";
-import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
+import { addDays, addMonths, differenceInCalendarDays, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { Check } from "lucide-react";
-import { cn, todayKey } from "@/lib/utils";
+import { cn, formatClock, todayKey } from "@/lib/utils";
 
 export interface PhoneItem {
   id: string;
   title: string;
   start: Date;
+  end: Date;
   allDay: boolean;
   color: string;
   done: boolean;
   meta: string;
+}
+
+/** Every day something covers. An event that runs past midnight belongs to each of them. */
+export function daysOf(i: { start: Date; end: Date; allDay: boolean }): string[] {
+  // An end at exactly midnight belongs to the day before.
+  const last = i.end > i.start ? new Date(i.end.getTime() - 1) : i.start;
+  const n = Math.min(366, differenceInCalendarDays(last, i.start));
+  return Array.from({ length: n + 1 }, (_, k) => todayKey(addDays(i.start, k)));
 }
 
 /** The day to select when moving to another month: today if it's in there, else the 1st. */
@@ -21,7 +30,7 @@ export function PhoneMonth<T extends PhoneItem>({ items, date, setDate, weekStar
   const days = eachDayOfInterval({ start: startOfWeek(startOfMonth(date), { weekStartsOn }), end: endOfWeek(endOfMonth(date), { weekStartsOn }) });
   const byDay = useMemo(() => {
     const m = new Map<string, T[]>();
-    for (const i of items) m.set(todayKey(i.start), [...(m.get(todayKey(i.start)) ?? []), i]);
+    for (const i of items) for (const k of daysOf(i)) m.set(k, [...(m.get(k) ?? []), i]);
     return m;
   }, [items]);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -48,7 +57,7 @@ export function PhoneMonth<T extends PhoneItem>({ items, date, setDate, weekStar
           const k = todayKey(d);
           const on = byDay.get(k) ?? [];
           return (
-            <button key={k} type="button" aria-pressed={k === chosen} aria-label={`${format(d, "EEEE d MMMM")}, ${on.length ? `${on.length} planned` : "nothing planned"}`} onClick={() => setDate(d)} className={cn("flex h-13 cursor-pointer flex-col items-center gap-1 pt-1", !isSameMonth(d, date) && "opacity-40")}>
+            <button key={k} type="button" aria-pressed={k === chosen} aria-label={`${format(d, "EEEE d MMMM")}, ${on.length ? `${on.length} planned` : "nothing planned"}`} onClick={() => setDate(d)} className={cn("flex h-13 cursor-pointer flex-col items-center gap-1 pt-1", !isSameMonth(d, date) && "opacity-55")}>
               <span className={cn("flex size-8 items-center justify-center rounded-full text-[0.95rem] tabular", k === today && "font-semibold text-accent-ink", k === chosen && "bg-accent font-semibold text-accent-fg")}>{format(d, "d")}</span>
               <span className="flex h-1.5 gap-[3px]">
                 {on.slice(0, 3).map((i) => <span key={i.id} className={cn("size-1.5 rounded-full", i.done && "opacity-35")} style={{ background: i.color }} />)}
@@ -58,7 +67,7 @@ export function PhoneMonth<T extends PhoneItem>({ items, date, setDate, weekStar
         })}
       </div>
 
-      <section aria-live="polite" className="mt-4 border-t border-border pt-4">
+      <section className="mt-4 border-t border-border pt-4">
         <h3 className="mb-2.5 font-display text-[calc(1.2rem*var(--display-scale))]">{chosen === today ? "Today" : format(date, "EEEE, d MMMM")}</h3>
         {list.length ? (
           <ul className="surface divide-y divide-border px-4">
@@ -68,7 +77,7 @@ export function PhoneMonth<T extends PhoneItem>({ items, date, setDate, weekStar
                   <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: i.color }} />
                   <span className="min-w-0 flex-1">
                     <span className={cn("block truncate text-[0.97rem] font-medium", i.done && "text-subtle line-through")}>{i.title}</span>
-                    <span className="block truncate text-[0.84rem] text-muted">{i.meta}{!i.allDay && `, ${format(i.start, "HH:mm")}`}</span>
+                    <span className="block truncate text-[0.84rem] text-muted">{i.meta}{!i.allDay && `, ${formatClock(i.start)}`}</span>
                   </span>
                   {i.done && <Check size={15} className="shrink-0 text-subtle" aria-label="Done" />}
                 </button>

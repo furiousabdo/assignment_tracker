@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Archive, ArrowDown, ArrowUp, CalendarDays, CheckCheck, Columns3, Flag, Kanban, List, ListFilter, Pin, Plus, Rows3, Trash2, X } from "lucide-react";
 import { Button, CheckCircle, Dot, EmptyState, Input, Menu, PageHeader, Popover, Progress, Segmented, Select, SelectBox } from "@/components/ui";
-import { AcademicCalendar } from "@/features/AcademicCalendar";
 import { CourseSelect, CourseTag, DueText, PriorityBadge, priorityColor, StatusSelect, TaskMenu, TaskRow } from "@/features/task-parts";
 import { ALL_TASK_COLUMNS, BOARD_STATUSES, PRIORITIES, statusLabel, TASK_STATUSES, TASK_TYPES, taskTypeLabel } from "@/lib/constants";
 import { isOpen, PRIORITY_RANK } from "@/lib/priority";
@@ -11,6 +10,9 @@ import { cn, formatMinutes } from "@/lib/utils";
 import { bulkUpdateTasks, deleteTasks, setTaskStatus, toggleTaskComplete, updateSettings, useData } from "@/store/data";
 import { useCourseMap, usePriorities, useSubtaskCounts, useTagsByTask } from "@/store/selectors";
 import { useUI } from "@/store/ui";
+import { More, useGradual } from "@/features/gradual";
+
+const AcademicCalendar = lazy(() => import("@/features/AcademicCalendar").then((m) => ({ default: m.AcademicCalendar })));
 
 type View = Settings["taskView"];
 const SORTS = [
@@ -93,6 +95,7 @@ export function Tasks() {
     });
   }, [tasks, f, sort, prio, courses, tagsBy, view]);
 
+  const { shown, showMore } = useGradual(view);
   const extra = [f.course, f.type, f.priority, f.difficulty, f.estimate, f.due, f.tag].filter(Boolean).length + (f.status !== "open" ? 1 : 0);
   const sel = rows.filter((t) => selected.has(t.id)).map((t) => t.id);
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
@@ -134,19 +137,20 @@ export function Tasks() {
         )}
       </div>
 
-      {view === "calendar" ? <AcademicCalendar only="tasks" />
+      {view === "calendar" ? <Suspense fallback={null}><AcademicCalendar only="tasks" /></Suspense>
         : !rows.length && !(view === "board" && tasks.length) ? (
           <EmptyState art={tasks.length ? "search" : "tasks"} title={tasks.some(isOpen) ? "No tasks match" : tasks.length ? "Everything is done" : "Your list is empty"}
             description={tasks.some(isOpen) ? "Loosen the filters to see more." : "Add a task and STUDIÉ will score it by deadline, importance and effort."}
             action={extra || f.text ? <Button onClick={() => setF(NO_FILTERS)}>Clear filters</Button> : <Button variant="primary" onClick={() => openQuickAdd({ kind: "task" })}>Add a task</Button>} />
         ) : view === "list" && phone ? (
           <div className="surface px-4 py-1">
-            {rows.map((t) => (
+            {rows.slice(0, shown).map((t) => (
               <div key={t.id} className="flex items-center gap-3.5 border-b border-border last:border-0">
                 {selecting && <SelectBox label={`Select ${t.title}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} />}
                 <div className="min-w-0 flex-1"><TaskRow task={t} /></div>
               </div>
             ))}
+            <More left={rows.length - shown} show={showMore} />
           </div>
         ) : view === "list" ? <ListView rows={rows} selected={selected} toggle={toggle} setAll={(on) => setSelected(on ? new Set(rows.map((r) => r.id)) : new Set())} sort={sort} sortBy={sortBy} />
           : view === "board" ? <Board rows={rows} />
@@ -177,6 +181,7 @@ function ListView({ rows, selected, toggle, setAll, sort, sortBy }: { rows: Task
   const subs = useSubtaskCounts();
   const openTask = useUI((s) => s.openTask);
   const count = rows.filter((r) => selected.has(r.id)).length;
+  const { shown, showMore } = useGradual("list");
   const sortable = new Set<string>(SORTS.map((s) => s.value));
 
   const cell = (t: Task, id: string) => {
@@ -210,16 +215,16 @@ function ListView({ rows, selected, toggle, setAll, sort, sortBy }: { rows: Task
           </tr>
         </thead>
         <tbody>
-          {rows.map((t) => {
+          {rows.slice(0, shown).map((t) => {
             const c = subs.get(t.id);
             const done = t.status === "completed";
             return (
               <tr key={t.id} onClick={() => openTask(t.id)} className={cn("row-h group cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-hover/50", selected.has(t.id) && "bg-accent-soft")}>
                 <td className="py-[calc(0.45rem*var(--pad))] pr-3.5 pl-4 align-middle"><SelectBox label={`Select ${t.title}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} /></td>
-                <td className="w-full max-w-0 min-w-64 pr-4">
+                <td className="w-full max-w-0 min-w-64 py-1 pr-4">
                   <span className="flex min-w-60 items-center gap-3">
                     <CheckCircle checked={done} label={`Complete ${t.title}`} onChange={() => void toggleTaskComplete(t.id)} color={done ? undefined : priorityColor(prio.get(t.id)!.label)} />
-                    <button type="button" onClick={(e) => { e.stopPropagation(); openTask(t.id); }} className={cn("min-w-0 cursor-pointer truncate rounded-sm text-left text-[0.92rem] font-medium", done && "text-subtle line-through")}>{t.title}</button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); openTask(t.id); }} className={cn("line-clamp-2 min-w-0 cursor-pointer rounded-sm text-left text-[0.92rem] leading-snug font-medium", done && "text-subtle line-through")}>{t.title}</button>
                     {t.pinned && <Pin size={12} className="shrink-0 text-accent-ink" aria-label="Pinned" />}
                     {c && <span className="shrink-0 text-[0.76rem] text-subtle tabular">{c.done}/{c.total}</span>}
                   </span>
@@ -231,6 +236,7 @@ function ListView({ rows, selected, toggle, setAll, sort, sortBy }: { rows: Task
           })}
         </tbody>
       </table>
+      <More left={rows.length - shown} show={showMore} />
     </div>
   );
 }
@@ -243,17 +249,19 @@ function Board({ rows }: { rows: Task[] }) {
   const phone = usePhone();
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<TaskStatus | null>(null);
+  const { shown, showMore } = useGradual("board");
   return (
     <div className="grid grid-cols-4 gap-4 max-[1180px]:grid-flow-col max-[1180px]:auto-cols-[16rem] max-[1180px]:grid-cols-none max-[1180px]:overflow-x-auto max-[1180px]:pb-3 phone:-mx-5 phone:auto-cols-[82%] phone:gap-3 phone:snap-x phone:snap-mandatory phone:scroll-px-5 phone:px-5 phone:[&>*]:snap-start">
       {BOARD_STATUSES.map((st) => {
         const list = rows.filter((t) => t.status === st);
+        const cards = list.slice(0, shown);
         return (
           <section key={st} aria-label={statusLabel(st)} onDragOver={(e) => { e.preventDefault(); setOver(st); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }}
             onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/plain") || drag; if (id) void setTaskStatus(id, st); setDrag(null); setOver(null); }}
             className={cn("flex min-h-[26rem] flex-col rounded-lg bg-card-2/60 p-2.5 transition-colors", over === st && drag && "bg-accent-soft")}>
             <h2 className="flex items-center justify-between px-1.5 pt-1 pb-3 text-[0.88rem] font-semibold">{statusLabel(st)}<span className="font-normal text-subtle tabular">{list.length}</span></h2>
             <div className="flex-1 space-y-2">
-              {list.map((t) => {
+              {cards.map((t) => {
                 const c = subs.get(t.id);
                 return (
                   <article key={t.id} draggable={!phone} onDragStart={(e) => { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; setDrag(t.id); }} onDragEnd={() => { setDrag(null); setOver(null); }}
@@ -268,6 +276,7 @@ function Board({ rows }: { rows: Task[] }) {
                   </article>
                 );
               })}
+              <More left={list.length - shown} show={showMore} />
               {!list.length && <p className="px-2 py-6 text-center text-[0.83rem] text-subtle">{phone ? "Nothing here" : "Drop tasks here"}</p>}
             </div>
             {st === "not_started" && <Button variant="ghost" size="sm" icon={Plus} className="mt-2 justify-start" onClick={() => openQuickAdd({ kind: "task" })}>Add task</Button>}
@@ -279,14 +288,22 @@ function Board({ rows }: { rows: Task[] }) {
 }
 
 function Groups({ groups, hideCourse }: { groups: { key: string; label: string; color: string; rows: Task[] }[]; hideCourse?: boolean }) {
+  const { shown, showMore } = useGradual("groups");
+  let room = shown; // shared by the groups, top to bottom
+  const parts = groups.filter((g) => g.rows.length).map((g) => {
+    const rows = g.rows.slice(0, Math.max(0, room));
+    room -= g.rows.length;
+    return { ...g, total: g.rows.length, rows };
+  });
   return (
     <div className="space-y-8">
-      {groups.filter((g) => g.rows.length).map((g) => (
+      {parts.filter((g) => g.rows.length).map((g) => (
         <section key={g.key}>
-          <h2 className="mb-2.5 flex items-center gap-2.5 font-display text-[calc(1.15rem*var(--display-scale))]"><Dot color={g.color} size={9} />{g.label}<span className="font-sans text-[0.84rem] font-normal tracking-normal text-subtle tabular">{g.rows.length}</span></h2>
+          <h2 className="mb-2.5 flex items-center gap-2.5 font-display text-[calc(1.15rem*var(--display-scale))]"><Dot color={g.color} size={9} />{g.label}<span className="font-sans text-[0.84rem] font-normal tracking-normal text-subtle tabular">{g.total}</span></h2>
           <div className="surface px-5 py-1 phone:px-4">{g.rows.map((t) => <TaskRow key={t.id} task={t} hideCourse={hideCourse} />)}</div>
         </section>
       ))}
+      <More left={-room} show={showMore} />
     </div>
   );
 }
