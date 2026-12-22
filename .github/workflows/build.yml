@@ -1,8 +1,10 @@
 name: Build STUDIÉ
 
+# Other branches are built through their pull request. Building their pushes too
+# would run everything twice, and Mac runners are few enough to hold up a release.
 on:
   push:
-    branches: ["main", "claude/**"]
+    branches: ["claude/project-thread-4o2wgb", "main"]
     paths-ignore: ["**.md", "docs/**", ".github/workflows/scan.yml"]
   pull_request:
     paths-ignore: ["**.md", "docs/**", ".github/workflows/scan.yml"]
@@ -10,6 +12,12 @@ on:
 
 permissions:
   contents: read
+
+# A new push to a pull request replaces its unfinished build. Builds of the
+# default branch always finish, because they may be publishing a release.
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -142,9 +150,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { chip: Intel, runner: macos-15-intel }
-          - { chip: Apple-Silicon, runner: macos-latest }
+        # GitHub often has no free Apple Silicon Mac and gives up on the job, so
+        # pull requests test on Intel only. A release needs both.
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"chip":"Intel","runner":"macos-15-intel"}]' || '[{"chip":"Intel","runner":"macos-15-intel"},{"chip":"Apple-Silicon","runner":"macos-latest"}]') }}
     name: macos-launch (${{ matrix.chip }})
     runs-on: ${{ matrix.runner }}
     steps:
@@ -172,7 +180,9 @@ jobs:
 
   # Publishes a GitHub release the first time the default branch has a new version
   # number. A version that is already published is never changed. Windows doesn't
-  # wait for the Mac build, which can queue for a long time.
+  # wait for the Mac build, which can queue for a long time. Until the Mac file is
+  # there, the release isn't marked as the latest one, so the download links in the
+  # README keep giving the previous version, for both systems.
   release-windows:
     needs: windows
     if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
@@ -194,7 +204,7 @@ jobs:
             echo "v$version is already published."
             exit 0
           fi
-          gh release create "v$version" installers/* --target "$GITHUB_SHA" --title "STUDIÉ $version" --notes-file docs/RELEASE_NOTES.md
+          gh release create "v$version" installers/* --latest=false --target "$GITHUB_SHA" --title "STUDIÉ $version" --notes-file docs/RELEASE_NOTES.md
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
   release-macos:
@@ -205,7 +215,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with: { name: STUDIE-macOS, path: installers }
-      - run: gh release upload "$TAG" installers/*
+      - name: Add the Mac installer and mark the newest complete release as the latest
+        run: |
+          gh release upload "$TAG" installers/* --clobber
+          newest=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(any(.assets[]; .name == "STUDIE-macOS-universal.dmg") and any(.assets[]; .name == "STUDIE-Windows-x64-setup.exe")) | .tag_name' | sort -V | tail -n 1)
+          gh release edit "$newest" --latest
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -29,7 +29,7 @@ Press `Ctrl K` (or `Cmd K`) to search or run any command, and `N` to add somethi
 - **[Download STUDIÉ for Windows](https://github.com/furiousabdo/assignment_tracker/releases/latest/download/STUDIE-Windows-x64-setup.exe)** (Windows 10 or 11, 64-bit). Open the file to install it.
 - **[Download STUDIÉ for Mac](https://github.com/furiousabdo/assignment_tracker/releases/latest/download/STUDIE-macOS-universal.dmg)** (macOS 11 or newer, Apple Silicon or Intel). Open the file and drag STUDIÉ into Applications.
 
-A new version can reach Windows a little before Mac. The [releases page](https://github.com/furiousabdo/assignment_tracker/releases) lists every version, including an `.msi` for managed computers.
+These links give the newest version that is ready for both Windows and Mac. The [releases page](https://github.com/furiousabdo/assignment_tracker/releases) lists every version, including an `.msi` for managed computers.
 
 These builds are **not signed with a paid developer certificate**, so the first launch shows a warning:
 
