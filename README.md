@@ -1,0 +1,93 @@
+# STUDIÉ
+
+**Your academic life, beautifully organized.**
+
+An offline-first desktop app for students, on macOS and Windows. It brings tasks, assignments, projects, exams, a calendar, focus sessions, notes and analytics into one place. There is no account, no server and no tracking: everything lives in a SQLite database on your own computer.
+
+![Dashboard](docs/images/dashboard.png)
+
+| Matcha Studio | Midnight Muse |
+| --- | --- |
+| ![Calendar in Matcha Studio](docs/images/calendar.png) | ![Focus Studio in Midnight Muse](docs/images/focus.png) |
+
+## What it does
+
+- **Priorities that explain themselves.** Each task gets a score from 0 to 100, built from deadline, importance, difficulty, time needed and your own boost. You can see the calculation, change the weights, or set a priority by hand (always marked as manual).
+- **What should I work on next?** Tell it how much time and energy you have and it suggests one task, with the reason.
+- **Tasks** as a list, board, priority groups, calendar or by course, with filters, bulk edits, recurring work, templates and undo.
+- **Assignments, projects and exams** with submission tracking, milestones, dependencies, topic checklists and a revision planner that can fill your calendar.
+- **Calendar** in month, week, day and agenda views. Drag anything to reschedule it.
+- **Focus Studio**, a Pomodoro timer with full screen mode and generated ambient sound.
+- **Notes and resources**, in Markdown, linked to courses and tasks.
+- **Analytics** calculated only from what you have actually recorded.
+- **Six themes**, each in light and dark, plus your own accent, fonts, density, corners and wallpaper.
+
+Press `Ctrl K` (or `Cmd K`) to search or run any command, and `N` to add something.
+
+## Install
+
+Installers are built by GitHub Actions. Open the latest successful run on the **Actions** tab and download an artifact (you need to be signed in to GitHub):
+
+| Computer | Artifact | File |
+| --- | --- | --- |
+| Windows 10 or 11, 64-bit | `STUDIE-Windows` | `STUDIE-Windows-x64-setup.exe` (or the `.msi`) |
+| Mac, Apple Silicon or Intel, macOS 11+ | `STUDIE-macOS` | `STUDIE-macOS-universal.dmg` |
+
+These builds are **not signed with a paid developer certificate**, so the first launch shows a warning:
+
+- **Windows:** choose **More info**, then **Run anyway**.
+- **macOS:** open the app once, close the warning, then go to **System Settings > Privacy & Security** and choose **Open Anyway**.
+
+[docs/PACKAGING.md](docs/PACKAGING.md) explains how to sign the builds and remove the warnings.
+
+## Run it from source
+
+You need [Node.js](https://nodejs.org) 22 or newer, the stable [Rust](https://rustup.rs) toolchain, and:
+
+- **macOS:** `xcode-select --install`
+- **Windows:** Microsoft C++ Build Tools with "Desktop development with C++". WebView2 is already part of Windows 11.
+- **Linux (for development):** `libwebkit2gtk-4.1-dev build-essential libssl-dev librsvg2-dev`
+
+```bash
+npm install
+npm run desktop:dev     # the desktop app, with live reload
+npm run dev             # the interface alone, at http://localhost:1420
+npm test                # unit and database tests
+npm run typecheck
+npm run desktop:build   # installers for the computer you are on
+```
+
+The browser version keeps its data in IndexedDB, separately from the desktop app. It is meant for development: it can't attach files or use native dialogs.
+
+## Your data
+
+| | Database | Backups |
+| --- | --- | --- |
+| macOS | `~/Library/Application Support/app.studie.desktop/studie.db` | `backups/` in the same folder |
+| Windows | `%APPDATA%\app.studie.desktop\studie.db` | `backups\` in the same folder |
+
+STUDIÉ makes a backup each day you open it, and before anything that replaces your data. It keeps the latest eight automatic ones. To move to another computer, use **Settings > Data and storage > Export**, then **Import** on the new one.
+
+## Good to know
+
+- Reminders only appear while STUDIÉ is open. If a reminder was due while it was closed and the deadline is still ahead, you see it the next time you open the app.
+- Attached files are links to the original, not copies. Moving or deleting the original breaks the link, and exports don't include the files.
+- Attachments must be inside your home folder. This is a deliberate security limit.
+- There is no sync between computers and no automatic update.
+- Data is not encrypted by the app. Use FileVault or BitLocker if you need that.
+
+## How it is built
+
+Tauri 2 (Rust) hosts a React and TypeScript interface.
+
+```
+src/data      database driver, migrations, repository, backups
+src/lib       pure logic: priority scoring, planning, statistics
+src/store     state and every action that changes data
+src/features  shared pieces: task sheet, quick add, command palette
+src/pages     one file per screen
+src/theme     themes and appearance
+src-tauri     desktop shell, permissions and packaging
+```
+
+To change the database, add a new entry at the end of `src/data/migrations.ts`. Never edit one that has shipped.
