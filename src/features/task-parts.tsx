@@ -5,6 +5,7 @@ import { COURSE_COLORS, priorityLabel, PRIORITIES, statusLabel, TASK_STATUSES, t
 import { canAttachFiles, fileState, openExternal, openFile, pickFilePath, type FileState } from "@/lib/native";
 import type { PriorityResult } from "@/lib/priority";
 import type { Resource, Task, TaskStatus } from "@/lib/types";
+import { usePhone } from "@/lib/phone";
 import { cn, daysUntil, fileNameOf, formatDay, formatMinutes, normaliseUrl, relativeDue, todayKey } from "@/lib/utils";
 import { addResource, archiveTask, createTag, deleteResource, deleteTask, duplicateTask, toggleTaskComplete, unarchiveTask, updateResource, updateTask, useData } from "@/store/data";
 import { useBlocked, useCourseMap, usePriorities, useSubtaskCounts } from "@/store/selectors";
@@ -74,7 +75,7 @@ export function TaskMenu({ task }: { task: Task }) {
       label={`Actions for ${task.title}`}
       items={taskMenuItems(task)}
       trigger={
-        <button type="button" aria-label={`Actions for ${task.title}`} onClick={(e) => e.stopPropagation()} className="inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-subtle hover:bg-hover hover:text-fg data-[state=open]:bg-hover">
+        <button type="button" aria-label={`Actions for ${task.title}`} onClick={(e) => e.stopPropagation()} className="inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-subtle hover:bg-hover hover:text-fg data-[state=open]:bg-hover phone:size-10 phone:-mr-2.5">
           <Ellipsis size={16} />
         </button>
       }
@@ -89,6 +90,7 @@ export function TaskRow({ task, trailing, hideCourse }: { task: Task; trailing?:
   const blocked = useBlocked().has(task.id);
   const openTask = useUI((s) => s.openTask);
   const done = task.status === "completed";
+  const phone = usePhone();
   return (
     <div className="group row-h flex items-center gap-3.5 border-b border-border py-2.5 last:border-0">
       <CheckCircle checked={done} onChange={() => void toggleTaskComplete(task.id)} label={`Complete ${task.title}`} color={p && !done ? priorityColor(p.label) : undefined} />
@@ -100,16 +102,18 @@ export function TaskRow({ task, trailing, hideCourse }: { task: Task; trailing?:
           {blocked && !done && <Lock size={12} className="shrink-0 text-warning" aria-label="Waiting on another task" />}
         </span>
         <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.82rem] text-muted">
+          {phone && p && !done && <span className="inline-flex items-center gap-1 font-medium" style={{ color: `color-mix(in oklab, ${priorityColor(p.label)} 68%, var(--fg))` }}>{p.manual && <Pin size={10} aria-label="Set manually" />}{priorityLabel(p.label)}</span>}
+          {phone && task.dueDate && <DueText task={task} />}
           {!hideCourse && <CourseTag courseId={task.courseId} />}
-          <span>{taskTypeLabel(task.type)}</span>
+          {!phone && <span>{taskTypeLabel(task.type)}</span>}
           {task.estimatedMinutes > 0 && <span className="tabular">{formatMinutes(task.estimatedMinutes)}</span>}
           {subs && <span className="tabular">{subs.done} of {subs.total} steps</span>}
           {task.status !== "not_started" && !done && <span>{statusLabel(task.status)}</span>}
         </span>
       </button>
       {trailing}
-      <DueText task={task} />
-      {p && !done && <PriorityBadge p={p} />}
+      {!phone && <DueText task={task} />}
+      {!phone && p && !done && <PriorityBadge p={p} />}
       <TaskMenu task={task} />
     </div>
   );
@@ -208,6 +212,7 @@ export function ResourceRow({ r, showCourse }: { r: Resource; showCourse?: boole
 export function ResourceAdder({ owner, kind }: { owner: { taskId?: string; projectId?: string; courseId?: string | null }; kind?: Resource["kind"] }) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
+  const phone = usePhone();
   const add = async () => {
     const clean = normaliseUrl(url);
     if (!clean) return setError("Enter a full web address, like moma.org/collection.");
@@ -227,7 +232,7 @@ export function ResourceAdder({ owner, kind }: { owner: { taskId?: string; proje
         <Button onClick={() => void add()} disabled={!url.trim()}>Add link</Button>
         {canAttachFiles() ? (
           <Button icon={Paperclip} onClick={() => void attach()}>Attach file</Button>
-        ) : (
+        ) : phone ? null : (
           <Tip label="Files can be attached in the desktop app"><span><Button icon={Paperclip} disabled>Attach file</Button></span></Tip>
         )}
       </div>

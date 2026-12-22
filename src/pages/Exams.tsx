@@ -31,15 +31,15 @@ function Index() {
   return (
     <div>
       <PageHeader title="Exams" actions={<><Segmented label="Show" value={tab} onChange={setTab} options={[{ value: "upcoming", label: "Upcoming" }, { value: "past", label: "Past" }]} /><Button variant="primary" icon={Plus} onClick={() => openQuickAdd({ kind: "exam" })}>New exam</Button></>} />
-      <div className="grid gap-9 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-9 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
         {shown.length ? (
           <div className="space-y-4">
             {shown.map((e) => {
               const topics = examTopics.filter((t) => t.examId === e.id);
               const a = examAdvice(e, topics, courses.get(e.courseId ?? "")?.name);
               return (
-                <button key={e.id} type="button" onClick={() => navigate("exams", e.id)} className="surface pad flex w-full cursor-pointer gap-7 text-left transition-colors hover:border-border-strong">
-                  <div className="w-20 shrink-0 text-center">
+                <button key={e.id} type="button" onClick={() => navigate("exams", e.id)} className="surface pad flex w-full cursor-pointer gap-7 phone:gap-4 text-left transition-colors hover:border-border-strong">
+                  <div className="w-20 phone:w-14 shrink-0 text-center">
                     <p className={cn("font-display text-[calc(2.7rem*var(--display-scale))] leading-none tabular [font-feature-settings:'lnum']", a.tone === "urgent" && "text-danger")}>{Math.abs(a.daysLeft)}</p>
                     <p className="mt-1.5 text-[0.79rem] text-muted">{a.daysLeft < 0 ? "days ago" : a.daysLeft === 0 ? "it's today" : a.daysLeft === 1 ? "day left" : "days left"}</p>
                   </div>
@@ -47,7 +47,7 @@ function Index() {
                     <h2 className="font-display text-[calc(1.25rem*var(--display-scale))] leading-tight">{e.name}</h2>
                     <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[0.84rem] text-muted"><CourseTag courseId={e.courseId} /><span>{formatDay(e.date)}{e.time && `, ${formatTime(e.time)}`}</span>{e.location && <span>{e.location}</span>}<span>{EXAM_FORMATS.find((f) => f.value === e.format)?.label}</span></p>
                     <p className="mt-3 max-w-[60ch] text-[0.89rem] leading-relaxed">{a.message}</p>
-                    {topics.length > 0 && <div className="mt-3.5 flex items-center gap-3"><Progress value={a.progress} label="Preparation" className="max-w-72" /><span className="text-[0.79rem] text-muted tabular">{topics.length - a.remaining} of {topics.length} topics</span></div>}
+                    {topics.length > 0 && <div className="mt-3.5 flex items-center gap-3"><Progress value={a.progress} label="Preparation" className="max-w-72" /><span className="text-[0.79rem] whitespace-nowrap text-muted tabular">{topics.length - a.remaining} of {topics.length} topics</span></div>}
                   </div>
                 </button>
               );
@@ -109,28 +109,28 @@ function Detail({ exam: e }: { exam: Exam }) {
 
   return (
     <div>
-      <Button variant="ghost" size="sm" icon={ChevronLeft} className="mb-3 -ml-3" onClick={() => navigate("exams")}>Exams</Button>
-      <header className="mb-7 flex items-start justify-between gap-8">
-        <div className="min-w-0 flex-1">
+      <Button variant="ghost" size="sm" icon={ChevronLeft} className="mb-3 -ml-3 phone:hidden" onClick={() => navigate("exams")}>Exams</Button>
+      <header className="mb-7 flex items-start justify-between gap-8 phone:flex-col phone:gap-4">
+        <div className="min-w-0 flex-1 phone:w-full">
           <AutoText multiline required rows={1} aria-label="Exam name" value={e.name} onSave={(name) => set({ name: name.trim() })} className="-ml-2 min-h-0 resize-none border-transparent bg-transparent px-2 py-0.5 font-display text-[calc(2rem*var(--display-scale))] leading-tight [field-sizing:content] hover:border-border" />
           <p className="mt-2 max-w-[62ch] text-[0.98rem] leading-relaxed text-muted">{a.message}</p>
         </div>
-        <div className="flex shrink-0 items-start gap-3">
-          <div className="text-right"><p className="font-display text-[1.35rem] leading-tight">{left ?? (daysUntil(e.date) === 0 ? "Today" : "Finished")}</p><p className="mt-1 text-[0.83rem] text-muted">{formatDay(e.date, "EEEE, d MMMM")}</p></div>
-          <Menu label="Exam actions" trigger={<button type="button" aria-label="Exam actions" className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover"><Ellipsis size={17} /></button>} items={[{ label: e.archived ? "Restore" : "Archive", icon: Archive, onSelect: () => set({ archived: !e.archived }) }, "separator", { label: "Delete exam", icon: Trash2, danger: true, onSelect: () => void remove() }]} />
+        <div className="flex shrink-0 items-start gap-3 phone:w-full phone:justify-between phone:border-y phone:border-border phone:py-3">
+          <div className="text-right phone:text-left"><p className="font-display text-[1.35rem] leading-tight">{left ?? (daysUntil(e.date) === 0 ? "Today" : "Finished")}</p><p className="mt-1 text-[0.83rem] text-muted">{formatDay(e.date, "EEEE, d MMMM")}</p></div>
+          <Menu label="Exam actions" trigger={<button type="button" aria-label="Exam actions" className="inline-flex size-8 phone:size-11 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover"><Ellipsis size={17} /></button>} items={[{ label: e.archived ? "Restore" : "Archive", icon: Archive, onSelect: () => set({ archived: !e.archived }) }, "separator", { label: "Delete exam", icon: Trash2, danger: true, onSelect: () => void remove() }]} />
         </div>
       </header>
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-10">
           <section>
             <SectionTitle action={topics.length > 0 && <span className="text-[0.85rem] text-muted tabular">{topics.length - a.remaining} of {topics.length} covered</span>}>Topics to study</SectionTitle>
             {topics.length > 0 && <Progress value={a.progress} label="Preparation" className="mb-3" />}
             <div className="surface px-5 py-1.5">
               {topics.map((t) => (
-                <div key={t.id} className="group flex items-center gap-3 border-b border-border py-1.5 last:border-0">
+                <div key={t.id} className="group flex items-center gap-3 border-b border-border py-1.5 last:border-0 phone:gap-1.5">
                   <CheckCircle checked={t.done} label={`Covered ${t.title}`} onChange={() => void updateExamTopic(t.id, { done: !t.done })} />
                   <AutoText required aria-label="Topic" value={t.title} onSave={(title) => void updateExamTopic(t.id, { title: title.trim() })} className={cn("border-transparent bg-transparent px-1.5", t.done && "text-subtle line-through")} />
-                  <Select size="sm" label={`Confidence in ${t.title}`} className="w-28 border-transparent bg-transparent" value={String(t.confidence)} onChange={(v) => void updateExamTopic(t.id, { confidence: Number(v) })} options={CONF.map((label, i) => ({ value: String(i), label }))} />
+                  <Select size="sm" label={`Confidence in ${t.title}`} className="w-28 phone:w-26 phone:shrink-0 border-transparent bg-transparent" value={String(t.confidence)} onChange={(v) => void updateExamTopic(t.id, { confidence: Number(v) })} options={CONF.map((label, i) => ({ value: String(i), label }))} />
                   <IconButton icon={Trash2} size={14} label="Delete topic" onClick={() => void deleteExamTopic(t.id)} />
                 </div>
               ))}

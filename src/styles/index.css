@@ -11,6 +11,19 @@
 
 @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
 
+/* Phones, upright or on their side. src/lib/phone.ts uses the same query. */
+@custom-variant phone {
+  @media (max-width: 767px), ((max-height: 500px) and (pointer: coarse)) {
+    @slot;
+  }
+}
+/* Screens without a mouse, where nothing can be revealed by hovering. */
+@custom-variant touch {
+  @media (hover: none) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-sidebar: var(--sidebar);
@@ -45,6 +58,8 @@
 
 :root {
   --controls-w: 0px;
+  --vvh: 100vh; /* visible height */
+  --kb: 0px; /* on-screen keyboard */
   --r: 10px;
   --pad: 1;
   --row: 2.75rem;
@@ -260,3 +275,37 @@ body:not(:has([data-topbar])) .window-drag,
 body[data-scroll-locked]:not(:has(.sheet)) .window-drag { display: block; }
 
 .sheet { animation: studie-sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Rows of headline numbers */
+.figures { display: flex; border-block: 1px solid var(--border); padding-block: 1.25rem; }
+.figures > * + * { border-left: 1px solid var(--border); }
+
+/* Phones ------------------------------------------------------------------ */
+@media (max-width: 767px), ((max-height: 500px) and (pointer: coarse)) {
+  :root { font-size: calc(16px * var(--font-scale, 1)); }
+  body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; touch-action: manipulation; }
+
+  .figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.1rem 0.75rem; padding-block: 1.1rem; }
+  .figures > * { grid-column: span 2; border: 0 !important; padding: 0; }
+  .figures > :nth-child(n + 4) { grid-column: span 3; }
+  .figures:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .figures:has(> :nth-child(4):last-child) > * { grid-column: span 1; }
+
+  @keyframes studie-rise { from { transform: translateY(2.5rem); opacity: 0; } }
+  .dialog, .sheet { animation: studie-rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  input:focus-visible { outline: none; } /* fields already show a ring or an underline */
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+  body:has([data-bulk]) [data-quick-add] { display: none; }
+}
+
+@media (pointer: coarse) {
+  /* iOS zooms the page when a field with smaller text is focused. */
+  input:not([class*="font-display"]), textarea:not([class*="font-display"]) { font-size: max(16px, 1rem); }
+  /* iOS gives date fields a fixed width and centres them. */
+  input[type="date"], input[type="time"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-width: 0; }
+  input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
+  /* Small round controls get a finger-sized target. */
+  .tap { position: relative; }
+  .tap::after { content: ""; position: absolute; inset: -0.75rem; }
+}

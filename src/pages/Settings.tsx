@@ -7,13 +7,16 @@ import { applySnapshot, createBackup, deleteBackup, listBackups, parseSnapshot, 
 import { clearAll, dbInfo, exportSnapshot } from "@/data/repo";
 import { hasSampleData, removeSampleData } from "@/data/sample";
 import { Commit } from "@/features/TaskSheet";
+import { InstallSteps, useCanInstall } from "@/features/mobile";
 import { ThemeCard } from "@/features/ThemeCard";
 import { APP_VERSION, REMINDER_CHOICES } from "@/lib/constants";
 import { tasksToCsv } from "@/lib/csv";
-import { notificationPermission, openJsonFile, requestNotificationPermission, saveTextFile, sendDesktopNotification, type NotifyPermission } from "@/lib/native";
+import { ALERTS, DEVICE, notificationPermission, openJsonFile, requestNotificationPermission, saveTextFile, sendDesktopNotification, type NotifyPermission } from "@/lib/native";
 import { DEFAULT_WEIGHTS } from "@/lib/priority";
 import type { PriorityWeights, Settings as S } from "@/lib/types";
+import { usePhone } from "@/lib/phone";
 import { cn, plural, todayKey } from "@/lib/utils";
+import { isIOS, isInstalled, isWebApp } from "@/pwa";
 import { deleteTag, deleteThemeConfig, reload, saveThemeConfig, updateSettings, updateTag, useData } from "@/store/data";
 import { checkReminders } from "@/store/reminders";
 import { confirmAction, toast, useUI } from "@/store/ui";
@@ -36,9 +39,9 @@ export function Settings() {
   return (
     <div>
       <PageHeader title="Settings" />
-      <div className="grid grid-cols-[12rem_minmax(0,1fr)] gap-12">
-        <nav aria-label="Settings sections" className="sticky top-0 self-start">
-          {TABS.map((t) => <button key={t.id} type="button" aria-current={tab === t.id || undefined} onClick={() => navigate("settings", null, t.id)} className={cn("flex h-9 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-[0.9rem] text-muted hover:bg-hover hover:text-fg", tab === t.id && "bg-card-2 font-medium text-fg")}><t.icon size={16} strokeWidth={1.7} />{t.label}</button>)}
+      <div className="grid grid-cols-[12rem_minmax(0,1fr)] gap-12 phone:grid-cols-[minmax(0,1fr)] phone:gap-6">
+        <nav aria-label="Settings sections" className="no-bar sticky top-0 self-start phone:static phone:-mx-5 phone:flex phone:w-[calc(100%+2.5rem)] phone:gap-1 phone:overflow-x-auto phone:px-5">
+          {TABS.map((t) => <button key={t.id} type="button" aria-current={tab === t.id || undefined} onClick={() => navigate("settings", null, t.id)} className={cn("flex h-9 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-[0.9rem] text-muted hover:bg-hover hover:text-fg phone:h-11 phone:w-auto phone:shrink-0 phone:gap-2 phone:whitespace-nowrap", tab === t.id && "bg-card-2 font-medium text-fg")}><t.icon size={16} strokeWidth={1.7} />{t.label}</button>)}
         </nav>
         <div className="max-w-[54rem] min-w-0">
           {tab === "appearance" ? <Appearance /> : tab === "general" ? <General /> : tab === "notifications" ? <Notifications /> : tab === "productivity" ? <Productivity /> : tab === "data" ? <Data /> : <About />}
@@ -109,13 +112,16 @@ function Appearance() {
 function General() {
   const s = useData((x) => x.settings);
   const tags = useData((x) => x.tags);
+  const phone = usePhone();
+  const canInstall = useCanInstall();
   return (
     <>
+      {canInstall && <Group title="Add STUDIÉ to your home screen" intro={`It opens full screen and works offline.${isIOS() ? " The home screen app starts empty. To bring this over, export it in Data and storage, then import it there." : ""}`}><InstallSteps /></Group>}
       <Group title="You">
         <Row label="Name" hint="Used in your greeting."><AutoText aria-label="Name" className="w-60" maxLength={60} value={s.name} onSave={(name) => void updateSettings({ name: name.trim() })} /></Row>
         <Row label="Week starts on"><Segmented label="Week starts on" value={String(s.weekStartsOn)} onChange={(v) => void updateSettings({ weekStartsOn: Number(v) as 0 | 1 })} options={[{ value: "1", label: "Monday" }, { value: "0", label: "Sunday" }]} /></Row>
         <Row label="Daily quote on the dashboard"><Switch label="Daily quote" checked={s.showQuote} onChange={(showQuote) => void updateSettings({ showQuote })} /></Row>
-        <Row label="Keyboard shortcuts"><Button size="sm" onClick={() => useUI.getState().setShortcutsOpen(true)}>View</Button></Row>
+        {!phone && <Row label="Keyboard shortcuts"><Button size="sm" onClick={() => useUI.getState().setShortcutsOpen(true)}>View</Button></Row>}
       </Group>
       <Group title="Tags">{tags.length ? tags.map((t) => <div key={t.id} className="flex items-center gap-3 border-b border-border py-2 last:border-0"><label className="relative flex size-6 cursor-pointer items-center justify-center"><Dot color={t.color} size={13} /><input type="color" aria-label={`Colour of ${t.name}`} value={t.color} onChange={(e) => void updateTag(t.id, { color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" /></label><AutoText required aria-label="Tag name" value={t.name} maxLength={40} onSave={(name) => void updateTag(t.id, { name: name.trim() }).catch(() => undefined)} className="max-w-60 border-transparent bg-transparent" /><span className="flex-1" /><IconButton icon={Trash2} size={15} label={`Delete ${t.name}`} onClick={() => void deleteTag(t.id)} /></div>) : <p className="text-[0.89rem] text-muted">Tags you create on tasks and notes can be renamed and recoloured here.</p>}</Group>
     </>
@@ -129,18 +135,18 @@ function Notifications() {
   const set = (p: Partial<typeof r>) => void updateSettings({ reminders: { ...r, ...p } }).then(checkReminders);
   const Offsets = ({ k, label }: { k: "taskOffsets" | "examOffsets" | "milestoneOffsets" | "focusOffsets"; label: string }) => {
     const choices = REMINDER_CHOICES.filter((c) => (k === "focusOffsets" ? c.value <= 120 : c.value >= 60));
-    return <Row label={label}><div className="flex max-w-[30rem] flex-wrap justify-end gap-1.5">{choices.map((c) => { const on = r[k].includes(c.value); return <button key={c.value} type="button" aria-pressed={on} disabled={!r.enabled} onClick={() => set({ [k]: on ? r[k].filter((x) => x !== c.value) : [...r[k], c.value].sort((a, b) => b - a) })} className={cn("h-7 cursor-pointer rounded-sm border border-border-strong px-2.5 text-[0.79rem] text-muted transition-colors hover:text-fg disabled:opacity-40", on && "border-accent bg-accent-soft font-medium text-fg")}>{c.label.replace(" before", "")}</button>; })}</div></Row>;
+    return <Row label={label}><div className="flex max-w-[30rem] flex-wrap justify-end gap-1.5 phone:justify-start">{choices.map((c) => { const on = r[k].includes(c.value); return <button key={c.value} type="button" aria-pressed={on} disabled={!r.enabled} onClick={() => set({ [k]: on ? r[k].filter((x) => x !== c.value) : [...r[k], c.value].sort((a, b) => b - a) })} className={cn("h-7 cursor-pointer rounded-sm border border-border-strong px-2.5 text-[0.79rem] phone:h-10 phone:px-3 phone:text-[0.87rem] text-muted transition-colors hover:text-fg disabled:opacity-40", on && "border-accent bg-accent-soft font-medium text-fg")}>{c.label.replace(" before", "")}</button>; })}</div></Row>;
   };
   const test = async () => {
     const p = perm === "granted" ? perm : await requestNotificationPermission();
     setPerm(p);
-    const ok = p === "granted" && (await sendDesktopNotification("STUDIÉ", "Desktop alerts are working."));
-    if (!ok) toast({ title: "Desktop alerts aren't available", description: "Allow notifications for STUDIÉ in your system settings. Until then, reminders appear under the bell.", tone: "error" });
+    const ok = p === "granted" && (await sendDesktopNotification("STUDIÉ", `${ALERTS} are working.`));
+    if (!ok) toast({ title: `${ALERTS} aren't available`, description: "Allow notifications for STUDIÉ in your system settings. Until then, reminders appear under the bell.", tone: "error" });
   };
   return (
-    <Group title="Reminders" intro="Reminders are created on this computer while STUDIÉ is open. If it was closed, you get the most recent one when you come back. Finished tasks never remind you.">
+    <Group title="Reminders" intro={`Reminders are created on this ${DEVICE} while STUDIÉ is open. If it was closed, you get the most recent one when you come back. Finished tasks never remind you.`}>
       <Row label="Reminders"><Switch label="Reminders" checked={r.enabled} onChange={(enabled) => set({ enabled })} /></Row>
-      <Row label="Desktop alerts" hint={perm === "granted" ? "Allowed by your system." : perm === "default" ? "Your system hasn't been asked yet." : "Blocked or unavailable. Reminders still appear under the bell."}><div className="flex items-center gap-3"><Button size="sm" onClick={() => void test()}>{perm === "granted" ? "Send a test" : "Allow"}</Button><Switch label="Desktop alerts" checked={r.desktop} onChange={(desktop) => set({ desktop })} /></div></Row>
+      <Row label={ALERTS} hint={perm === "granted" ? "Allowed by your system." : perm === "default" ? "Your system hasn't been asked yet." : isWebApp && isIOS() && !isInstalled() ? "On iPhone and iPad, add STUDIÉ to your home screen first." : "Blocked or unavailable. Reminders still appear under the bell."}><div className="flex items-center gap-3"><Button size="sm" onClick={() => void test()}>{perm === "granted" ? "Send a test" : "Allow"}</Button><Switch label={ALERTS} checked={r.desktop} onChange={(desktop) => set({ desktop })} /></div></Row>
       <Offsets k="taskOffsets" label="Before a deadline" /><Offsets k="examOffsets" label="Before an exam" /><Offsets k="milestoneOffsets" label="Before a milestone" /><Offsets k="focusOffsets" label="Before a study session" />
     </Group>
   );
@@ -197,7 +203,7 @@ function Data() {
     toast({ title: "Backup restored", tone: "success" });
   });
   const reset = () => run("Couldn't reset", async () => {
-    if (!(await confirmAction({ title: "Erase all data?", description: "Courses, tasks, projects, exams, notes, sessions and settings are removed and STUDIÉ starts over. A final backup is kept on this computer.", confirmLabel: "Erase everything", tone: "danger", requireText: "ERASE" }))) return;
+    if (!(await confirmAction({ title: "Erase all data?", description: `Courses, tasks, projects, exams, notes, sessions and settings are removed and STUDIÉ starts over. A final backup is kept on this ${DEVICE}.`, confirmLabel: "Erase everything", tone: "danger", requireText: "ERASE" }))) return;
     await createBackup(true);
     await clearAll();
     await reload();
@@ -207,13 +213,13 @@ function Data() {
   return (
     <>
       <Group title="Export and import">
-        <Row label="Everything, as JSON" hint="All your data and settings. Use it to move to another computer."><Button size="sm" icon={Download} disabled={busy} onClick={() => void exportJson()}>Export</Button></Row>
+        <Row label="Everything, as JSON" hint={`All your data and settings. Use it to move to another ${DEVICE}.`}><Button size="sm" icon={Download} disabled={busy} onClick={() => void exportJson()}>Export</Button></Row>
         <Row label="Tasks, as a spreadsheet" hint="CSV for Excel, Numbers or Google Sheets."><Button size="sm" icon={Download} disabled={busy} onClick={() => void exportCsv()}>Export CSV</Button></Row>
         <Row label="Import an export or backup" hint="Replaces what is here now, after saving a backup."><Button size="sm" icon={Upload} disabled={busy} onClick={() => void importJson()}>Import…</Button></Row>
       </Group>
       <Group title="Backups" intro="One is made automatically each day you open STUDIÉ, and before anything that replaces your data. The latest eight automatic backups are kept.">
         <Button icon={HardDriveDownload} disabled={busy} onClick={() => void run("Couldn't make a backup", async () => { await createBackup(); toast({ title: "Backup saved", tone: "success" }); })}>Back up now</Button>
-        <div className="mt-3">{backups.map((b) => <div key={b.name} className="flex items-center gap-3 border-b border-border py-1.5 text-[0.9rem] last:border-0"><span className="w-52 tabular">{format(b.createdAt, "d MMM yyyy, HH:mm")}</span><span className="flex-1 text-muted">{b.automatic ? "Automatic" : "Manual"}</span><Button size="sm" variant="ghost" disabled={busy} onClick={() => void restore(b)}>Restore</Button><IconButton icon={Trash2} size={15} label="Delete backup" onClick={() => void run("Couldn't delete that backup", async () => { if (await confirmAction({ title: "Delete this backup?", confirmLabel: "Delete", tone: "danger" })) await deleteBackup(b.name); })} /></div>)}{!backups.length && <p className="py-2 text-[0.89rem] text-muted">No backups yet.</p>}</div>
+        <div className="mt-3">{backups.map((b) => <div key={b.name} className="flex items-center gap-3 border-b border-border py-1.5 text-[0.9rem] last:border-0 phone:gap-2"><span className="w-52 phone:w-auto tabular">{format(b.createdAt, "d MMM yyyy, HH:mm")}</span><span className="flex-1 text-muted">{b.automatic ? "Automatic" : "Manual"}</span><Button size="sm" variant="ghost" disabled={busy} onClick={() => void restore(b)}>Restore</Button><IconButton icon={Trash2} size={15} label="Delete backup" onClick={() => void run("Couldn't delete that backup", async () => { if (await confirmAction({ title: "Delete this backup?", confirmLabel: "Delete", tone: "danger" })) await deleteBackup(b.name); })} /></div>)}{!backups.length && <p className="py-2 text-[0.89rem] text-muted">No backups yet.</p>}</div>
       </Group>
       <Group title="Clear data">
         {sample && <Row label="Remove the sample semester" hint="Deletes only the sample. Anything you added inside a sample project goes with it."><Button size="sm" disabled={busy} onClick={() => void run("Couldn't remove the sample", async () => { if (await confirmAction({ title: "Remove the sample semester?", description: "Your own courses, tasks and notes stay.", confirmLabel: "Remove sample" })) { await createBackup(true); await removeSampleData(); toast({ title: "Sample removed", tone: "success" }); } })}>Remove sample</Button></Row>}

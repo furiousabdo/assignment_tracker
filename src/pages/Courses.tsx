@@ -79,26 +79,26 @@ function Detail({ course: c }: { course: Course }) {
 
   return (
     <div>
-      <Button variant="ghost" size="sm" icon={ChevronLeft} className="mb-3 -ml-3" onClick={() => navigate("courses")}>Courses</Button>
-      <header className="mb-8 flex items-start gap-5">
+      <Button variant="ghost" size="sm" icon={ChevronLeft} className="mb-3 -ml-3 phone:hidden" onClick={() => navigate("courses")}>Courses</Button>
+      <header className="mb-8 flex items-start gap-5 phone:flex-wrap phone:gap-3">
         <span className="mt-2 h-12 w-1.5 shrink-0 rounded-full" style={{ background: c.color }} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 phone:min-w-[70%]">
           <AutoText multiline required rows={1} aria-label="Course name" value={c.name} onSave={(name) => set({ name: name.trim() })} className="-ml-2 min-h-0 resize-none border-transparent bg-transparent px-2 py-0.5 font-display text-[calc(2rem*var(--display-scale))] leading-tight [field-sizing:content] hover:border-border" />
           <p className="mt-1 text-[0.93rem] text-muted">{[c.code, c.instructor, c.semester].filter(Boolean).join(", ")}</p>
         </div>
         <Button icon={Plus} onClick={() => openQuickAdd({ kind: "assignment", courseId: c.id })}>Assignment</Button>
-        <Menu label="Course actions" trigger={<button type="button" aria-label="Course actions" className="inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover"><Ellipsis size={17} /></button>} items={[{ label: "Add exam", icon: Plus, onSelect: () => openQuickAdd({ kind: "exam", courseId: c.id }) }, { label: "Add project", icon: Plus, onSelect: () => openQuickAdd({ kind: "project", courseId: c.id }) }, { label: c.archived ? "Restore" : "Archive", icon: Archive, onSelect: () => set({ archived: !c.archived }) }, "separator", { label: "Delete course", icon: Trash2, danger: true, onSelect: () => void remove() }]} />
+        <Menu label="Course actions" trigger={<button type="button" aria-label="Course actions" className="inline-flex size-9 phone:size-11 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover"><Ellipsis size={17} /></button>} items={[{ label: "Add exam", icon: Plus, onSelect: () => openQuickAdd({ kind: "exam", courseId: c.id }) }, { label: "Add project", icon: Plus, onSelect: () => openQuickAdd({ kind: "project", courseId: c.id }) }, { label: c.archived ? "Restore" : "Archive", icon: Archive, onSelect: () => set({ archived: !c.archived }) }, "separator", { label: "Delete course", icon: Trash2, danger: true, onSelect: () => void remove() }]} />
       </header>
-      <div className="mb-9 flex divide-x divide-border border-y border-border py-5">
+      <div className="figures mb-9">
         <Figure value={rate === null ? "–" : `${rate}%`} label="Work complete" />
         <Figure value={open.length} label="Open tasks" />
         <Figure value={exams.length} label={exams.length === 1 ? "Exam" : "Exams"} />
         <Figure value={`${formatHours(sumSeconds(mine(s.focusSessions)))}h`} label="Focus time" />
       </div>
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-10">
           <section><SectionTitle>Assignments and tasks</SectionTitle>{open.length ? <div className="surface px-5 py-1.5">{open.map((t) => <TaskRow key={t.id} task={t} hideCourse />)}</div> : <p className="text-[0.89rem] text-muted">Nothing open in this course.</p>}</section>
-          <section><SectionTitle>Projects</SectionTitle>{projects.length ? <div className="surface divide-y divide-border px-5">{projects.map((p) => { const pr = projectProgress(p, s.tasks, s.subtasks, s.milestones); return <button key={p.id} type="button" onClick={() => navigate("projects", p.id)} className="flex w-full cursor-pointer items-center gap-5 py-3.5 text-left"><span className="min-w-0 flex-1 truncate font-medium">{p.name}</span><span className="w-32"><Progress value={pr.progress} color={c.color} label={p.name} /></span><span className="w-10 text-right text-[0.82rem] text-muted tabular">{pr.progress}%</span></button>; })}</div> : <p className="text-[0.89rem] text-muted">No projects.</p>}</section>
+          <section><SectionTitle>Projects</SectionTitle>{projects.length ? <div className="surface divide-y divide-border px-5">{projects.map((p) => { const pr = projectProgress(p, s.tasks, s.subtasks, s.milestones); return <button key={p.id} type="button" onClick={() => navigate("projects", p.id)} className="flex w-full cursor-pointer items-center gap-5 py-3.5 text-left"><span className="min-w-0 flex-1 truncate font-medium">{p.name}</span><span className="w-32 phone:w-20"><Progress value={pr.progress} color={c.color} label={p.name} /></span><span className="w-10 text-right text-[0.82rem] text-muted tabular">{pr.progress}%</span></button>; })}</div> : <p className="text-[0.89rem] text-muted">No projects.</p>}</section>
           <section><SectionTitle>Exams</SectionTitle>{exams.length ? <div className="surface divide-y divide-border px-5">{exams.map((e) => <button key={e.id} type="button" onClick={() => navigate("exams", e.id)} className="flex w-full cursor-pointer items-center gap-5 py-3.5 text-left"><span className="min-w-0 flex-1 truncate font-medium">{e.name}</span><span className="text-[0.85rem] text-muted">{formatDay(e.date)}</span></button>)}</div> : <p className="text-[0.89rem] text-muted">No exams.</p>}</section>
           <section><SectionTitle action={<Button size="sm" variant="ghost" icon={Plus} onClick={() => void addNote({ courseId: c.id }).then((n) => navigate("notes", n.id))}>New note</Button>}>Notes</SectionTitle>{notes.length ? <div className="flex flex-col items-start gap-2">{notes.map((n) => <LinkButton key={n.id} onClick={() => navigate("notes", n.id)}>{n.title || "Untitled note"}</LinkButton>)}</div> : <p className="text-[0.89rem] text-muted">No notes.</p>}</section>
           <section><SectionTitle>Course materials</SectionTitle><div className="mb-3 empty:hidden">{resources.map((r) => <ResourceRow key={r.id} r={r} />)}</div><ResourceAdder owner={{ courseId: c.id }} kind="material" /></section>

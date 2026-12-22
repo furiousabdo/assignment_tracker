@@ -69,6 +69,8 @@ interface UIState {
   quickAdd: QuickAddPreset | null;
   openQuickAdd: (p?: Partial<QuickAddPreset>) => void;
   closeQuickAdd: () => void;
+  /** What the phone's floating button fills in, such as the day open in the calendar. */
+  addPreset: Partial<QuickAddPreset> | null;
 
   openTaskId: string | null;
   openTask: (id: string | null) => void;
@@ -117,6 +119,7 @@ export const useUI = create<UIState>((set, get) => ({
   quickAdd: null,
   openQuickAdd: (p) => set({ quickAdd: { kind: "task", ...p } }),
   closeQuickAdd: () => set({ quickAdd: null }),
+  addPreset: null,
 
   openTaskId: null,
   openTask: (id) => set({ openTaskId: id }),

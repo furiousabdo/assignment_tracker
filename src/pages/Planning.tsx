@@ -33,7 +33,7 @@ export function Plan() {
         <div className="flex items-center gap-2"><span className="text-[0.9rem] text-muted">Time I have</span><IconButton icon={Minus} label="Less time" disabled={hours <= 0.5} onClick={() => setHours(hours - 0.5)} /><span className="w-14 text-center text-[1.05rem] font-semibold tabular">{formatMinutes(hours * 60)}</span><IconButton icon={Plus} label="More time" disabled={hours >= 14} onClick={() => setHours(hours + 0.5)} /></div>
         <div className="min-w-60 flex-1"><Progress value={(minutes / (hours * 60)) * 100} color={over ? "var(--warning)" : undefined} label="Planned time" /><p className="mt-2 text-[0.86rem] text-muted">{formatMinutes(minutes)} planned. {over ? `That's ${formatMinutes(minutes - hours * 60)} more than you have; consider moving something.` : `${formatMinutes(hours * 60 - minutes)} still free.`}</p></div>
       </div>
-      <div className="grid gap-10 xl:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-2">
         <section>
           <SectionTitle>On the desk today</SectionTitle>
           {planned.length ? <div className="surface px-5 py-1.5">{planned.map((t) => <TaskRow key={t.id} task={t} trailing={<IconButton icon={ArrowRight} size={15} label="Move to tomorrow" onClick={() => void updateTask(t.id, { plannedFor: todayKey(addDays(new Date(), 1)) })} />} />)}</div> : <EmptyState compact art="tasks" title="Nothing chosen yet" description="Pick from the suggestions. Two or three real things make a good day." />}
@@ -44,8 +44,8 @@ export function Plan() {
           {suggestions.length ? <div className="surface divide-y divide-border px-5">{suggestions.map((t) => (
             <div key={t.id} className="flex items-center gap-3 py-2.5">
               <IconButton icon={Plus} label={`Plan ${t.title} for today`} onClick={() => void updateTask(t.id, { plannedFor: today })} />
-              <div className="min-w-0 flex-1"><p className="truncate text-[0.93rem] font-medium">{t.title}</p><p className="flex gap-3"><CourseTag courseId={t.courseId} /><DueText task={t} /><span className="text-[0.82rem] text-muted tabular">{formatMinutes(remainingMinutes(t))}</span></p></div>
-              <PriorityBadge p={prio.get(t.id)!} />
+              <div className="min-w-0 flex-1"><p className="truncate text-[0.93rem] font-medium">{t.title}</p><p className="flex flex-wrap gap-x-3"><CourseTag courseId={t.courseId} /><DueText task={t} /><span className="text-[0.82rem] text-muted tabular">{formatMinutes(remainingMinutes(t))}</span></p></div>
+              <span className="phone:hidden"><PriorityBadge p={prio.get(t.id)!} /></span>
             </div>))}</div> : <p className="text-[0.9rem] text-muted">{tasks.some(isOpen) ? "Everything open is already in today's plan." : "No open tasks."}</p>}
         </section>
       </div>
@@ -68,8 +68,8 @@ export function Review() {
   return (
     <div>
       <PageHeader title="Weekly review" description={`${format(start, "d MMMM")} to ${format(end, "d MMMM")}`} actions={<><IconButton icon={ArrowLeft} label="Previous week" onClick={() => setOffset(offset - 1)} /><Button size="sm" disabled={offset === 0} onClick={() => setOffset(0)}>This week</Button><IconButton icon={ArrowRight} label="Next week" disabled={offset === 0} onClick={() => setOffset(offset + 1)} /></>} />
-      <div className="mb-9 flex divide-x divide-border border-y border-border py-5"><Figure value={done.length} label="Completed" /><Figure value={`${formatHours(secs)}h`} label={`Focused, goal ${settings.weeklyGoalHours}h`} /><Figure value={slipped.length} label="Slipped" tone={slipped.length ? "danger" : undefined} /><Figure value={ahead.length} label="Due the week after" /></div>
-      <div className="grid gap-10 xl:grid-cols-2">
+      <div className="figures mb-9"><Figure value={done.length} label="Completed" /><Figure value={`${formatHours(secs)}h`} label={`Focused, goal ${settings.weeklyGoalHours}h`} /><Figure value={slipped.length} label="Slipped" tone={slipped.length ? "danger" : undefined} /><Figure value={ahead.length} label="Due the week after" /></div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-2">
         <div className="space-y-9">
           <section><SectionTitle>What you finished</SectionTitle>{done.length ? <ul className="space-y-2">{done.map((t) => <li key={t.id} className="flex items-baseline justify-between gap-4 text-[0.92rem]"><span className="truncate">{t.title}</span><CourseTag courseId={t.courseId} /></li>)}</ul> : <p className="text-[0.9rem] text-muted">No tasks were completed this week.</p>}</section>
           {slipped.length > 0 && <section><SectionTitle>Slipped past its date</SectionTitle><div className="surface px-5 py-1.5">{slipped.map((t) => <TaskRow key={t.id} task={t} />)}</div></section>}

@@ -1,8 +1,8 @@
 // Backups. On desktop they are JSON files in <app data>/backups; in the browser
-// preview they live in localStorage.
+// they sit next to the database in IndexedDB.
 
 import { format } from "date-fns";
-import { isTauri } from "./driver";
+import { idbDelete, idbGet, idbKeys, idbPut, isTauri } from "./driver";
 import { exportSnapshot, restoreSnapshot, validateSnapshot, type Snapshot } from "./repo";
 import { reload } from "@/store/data";
 
@@ -13,7 +13,7 @@ export interface BackupInfo {
 }
 
 const DIR = "backups";
-const LS = "studie-backup:";
+const PREFIX = "backup:";
 const KEEP_AUTOMATIC = 8;
 const NAME = /^(manual|auto)-(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})(\d{2})(\d{3})\.json$/;
 
@@ -35,7 +35,7 @@ export async function listBackups(): Promise<BackupInfo[]> {
     const f = await fs();
     if (await f.exists(DIR, f.opts)) names = (await f.readDir(DIR, f.opts)).map((e) => e.name);
   } else {
-    names = Object.keys(localStorage).filter((k) => k.startsWith(LS)).map((k) => k.slice(LS.length));
+    names = (await idbKeys()).filter((k) => k.startsWith(PREFIX)).map((k) => k.slice(PREFIX.length));
   }
   return names.map(parseName).filter((b) => b !== null).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
@@ -48,7 +48,7 @@ export async function createBackup(automatic = false): Promise<string> {
     await f.mkdir(DIR, { ...f.opts, recursive: true });
     await f.writeTextFile(`${DIR}/${name}`, text, f.opts);
   } else {
-    localStorage.setItem(LS + name, text);
+    await idbPut(PREFIX + name, text);
   }
   if (automatic) {
     const old = (await listBackups()).filter((b) => b.automatic).slice(KEEP_AUTOMATIC);
@@ -63,7 +63,7 @@ export async function deleteBackup(name: string) {
     const f = await fs();
     await f.remove(`${DIR}/${name}`, f.opts);
   } else {
-    localStorage.removeItem(LS + name);
+    await idbDelete(PREFIX + name);
   }
 }
 
@@ -91,7 +91,7 @@ export async function restoreBackup(name: string) {
     const f = await fs();
     text = await f.readTextFile(`${DIR}/${name}`, f.opts);
   } else {
-    text = localStorage.getItem(LS + name);
+    text = await idbGet<string>(PREFIX + name);
   }
   if (!text) throw new Error("That backup could not be read.");
   await applySnapshot(parseSnapshot(text));

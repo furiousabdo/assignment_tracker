@@ -64,8 +64,8 @@ export function Analytics() {
   return (
     <div>
       <PageHeader title="Analytics" actions={<Segmented<Range> label="Range" value={range} onChange={setRange} options={[{ value: "30", label: "30 days" }, { value: "90", label: "90 days" }, { value: "365", label: "Year" }, { value: "all", label: "All time" }]} />} />
-      <div className="mb-10 flex divide-x divide-border border-y border-border py-5"><Figure value={done.length} label="Tasks completed" /><Figure value={rate === null ? "–" : `${rate}%`} label="Completion rate" /><Figure value={overdue} label="Overdue now" tone={overdue ? "danger" : undefined} /><Figure value={`${formatHours(secs)}h`} label="Studied" /><Figure value={sessions.length} label="Study sessions" sub={sessions.length ? `${formatMinutes(secs / 60 / sessions.length)} on average` : undefined} /></div>
-      <div className="grid gap-x-8 gap-y-10 xl:grid-cols-2">
+      <div className="figures mb-10"><Figure value={done.length} label="Tasks completed" /><Figure value={rate === null ? "–" : `${rate}%`} label="Completion rate" /><Figure value={overdue} label="Overdue now" tone={overdue ? "danger" : undefined} /><Figure value={`${formatHours(secs)}h`} label="Studied" /><Figure value={sessions.length} label="Study sessions" sub={sessions.length ? `${formatMinutes(secs / 60 / sessions.length)} on average` : undefined} /></div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-10 xl:grid-cols-2">
         <Block title="Tasks completed each week">
           <ResponsiveContainer width="100%" height={220}><BarChart data={weeks} margin={{ top: 6, right: 0, bottom: 0, left: -26 }}>{grid}<XAxis dataKey="label" {...axis} minTickGap={18} /><YAxis allowDecimals={false} {...axis} /><Tooltip cursor={{ fill: "var(--hover)", opacity: 0.6 }} content={<ChartTip format={(v) => plural(v, "task")} />} /><Bar dataKey="completed" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} /></BarChart></ResponsiveContainer>
         </Block>

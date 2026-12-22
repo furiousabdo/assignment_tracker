@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { addHours, format, startOfHour } from "date-fns";
+import { addDays, addHours, format, startOfHour } from "date-fns";
+import { ChevronDown } from "lucide-react";
 import { Button, Field, FieldGroup, Input, Modal, Scale, Segmented, Select, Textarea } from "@/components/ui";
 import { ASSIGNMENT_TYPES, COURSE_COLORS, EVENT_KINDS, EXAM_FORMATS, PRIORITIES, TASK_TYPES } from "@/lib/constants";
 import type { EventKind, ExamFormat, PriorityLabel, TaskType } from "@/lib/types";
+import { usePhone } from "@/lib/phone";
 import { cn, todayKey } from "@/lib/utils";
 import { addCourse, addEvent, addExam, addNote, addProject, addTask, deleteTemplate, useData } from "@/store/data";
 import { toast, useUI, type QuickAddKind, type QuickAddPreset } from "@/store/ui";
@@ -146,19 +148,34 @@ function Form({ preset, onClose }: { preset: QuickAddPreset; onClose: () => void
   };
 
   const isTask = kind === "task" || kind === "assignment";
+  const phone = usePhone();
+  const [expanded, setExpanded] = useState(false);
+  // On a phone, start with what a new task nearly always needs.
+  const all = !phone || !isTask || expanded;
+  const days = [["Today", 0], ["Tomorrow", 1], ["In a week", 7]] as const;
   const err = (f: string) => error?.field === f && <p role="alert" className="mt-1.5 text-[0.8rem] text-danger">{error.text}</p>;
 
   return (
     <Modal open onClose={onClose} title="Quick add" width={620}
-      footer={<><span className="mr-auto text-[0.8rem] text-subtle">Enter in the title to save</span><Button variant="ghost" onClick={() => void submit(true)}>Add and open</Button><Button variant="primary" disabled={busy} onClick={() => void submit()}>Add {kind}</Button></>}>
-      <Segmented label="What to add" value={kind} onChange={(k) => { setKind(k); setError(null); }} options={KINDS} className="mb-5" />
-      <Input autoFocus aria-label="Title" aria-invalid={error?.field === "title"} placeholder={TITLE_PLACEHOLDER[kind]} value={title} maxLength={300}
+      footer={<><span className="mr-auto text-[0.8rem] text-subtle phone:hidden">Enter in the title to save</span><Button variant="ghost" onClick={() => void submit(true)}>Add and open</Button><Button variant="primary" className="phone:flex-1" disabled={busy} onClick={() => void submit()}>Add {kind}</Button></>}>
+      <Segmented label="What to add" value={kind} onChange={(k) => { setKind(k); setError(null); }} options={KINDS} className="mb-5 phone:mb-3 phone:flex-wrap" />
+      <Input autoFocus enterKeyHint="done" aria-label="Title" aria-invalid={error?.field === "title"} placeholder={TITLE_PLACEHOLDER[kind]} value={title} maxLength={300}
         onChange={(e) => { setTitle(e.target.value); setError(null); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }}
         className="h-12 rounded-none border-0 border-b border-border-strong bg-transparent px-0 font-display text-[1.3rem] focus:ring-0" />
       {err("title")}
 
-      <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4">
-        {isTask && templates.length > 0 && (
+      {phone && (isTask || kind === "exam") && (
+        <div role="group" aria-label="Quick dates" className="mt-4 flex gap-2">
+          {days.map(([label, n]) => {
+            const day = todayKey(addDays(new Date(), n));
+            const on = date === day;
+            return <Button key={label} size="sm" aria-pressed={on} variant={on ? "primary" : "secondary"} className="flex-1 px-2" onClick={() => { setDate(on ? "" : day); setError(null); }}>{label}</Button>;
+          })}
+        </div>
+      )}
+
+      <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 phone:mt-4 phone:gap-x-3">
+        {isTask && all && templates.length > 0 && (
           <Field label="Start from a template" className="col-span-2">
             <span className="flex gap-2">
               <Select label="Template" value={template} onChange={applyTemplate} noneLabel="No template" options={templates.map((t) => ({ value: t.id, label: t.name }))} />
@@ -167,22 +184,22 @@ function Form({ preset, onClose }: { preset: QuickAddPreset; onClose: () => void
           </Field>
         )}
         {kind !== "course" && <Field label="Course" className={kind === "event" || kind === "exam" || kind === "project" ? "" : isTask || kind === "note" ? "" : "col-span-2"}><CourseSelect value={courseId} onChange={setCourse} /></Field>}
-        {(isTask || kind === "note") && <Field label="Project"><ProjectSelect value={projectId} onChange={setProject} /></Field>}
+        {((isTask && all) || kind === "note") && <Field label="Project"><ProjectSelect value={projectId} onChange={setProject} /></Field>}
         {kind === "task" && <Field label="Type"><Select<TaskType> label="Type" value={taskType} onChange={(v) => v && setTaskType(v)} options={TASK_TYPES} /></Field>}
         {kind === "assignment" && <Field label="Type"><Select<TaskType> label="Type" value={type} onChange={(v) => v && setType(v)} options={TASK_TYPES.filter((t) => ASSIGNMENT_TYPES.includes(t.value))} /></Field>}
         {kind === "project" && <Field label="Priority"><Select<PriorityLabel> label="Priority" value={priority} onChange={(v) => v && setPriority(v)} options={PRIORITIES} /></Field>}
         {kind === "exam" && <Field label="Format"><Select<ExamFormat> label="Format" value={examFormat} onChange={(v) => v && setExamFormat(v)} options={EXAM_FORMATS} /></Field>}
         {kind === "event" && <Field label="Kind"><Select<EventKind> label="Kind" value={eventKind} onChange={(v) => v && setEventKind(v)} options={EVENT_KINDS} /></Field>}
-        {isTask && <Field label="Estimated minutes"><Input type="number" min={0} step={15} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></Field>}
+        {isTask && all && <Field label="Estimated minutes"><Input type="number" min={0} step={15} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></Field>}
         {kind === "project" && <Field label="Start date"><Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></Field>}
         {(isTask || kind === "exam" || kind === "project") && (
           <div><Field label={kind === "exam" ? "Date" : kind === "project" ? "Final deadline" : "Due date"}><Input type="date" value={date} onChange={(e) => { setDate(e.target.value); setError(null); }} /></Field>{err("date")}</div>
         )}
         {(isTask || kind === "exam") && <Field label={kind === "exam" ? "Time" : "Due time"}><Input type="time" value={time} disabled={!date} onChange={(e) => setTime(e.target.value)} /></Field>}
         {kind === "exam" && <Field label="Location"><Input value={location} onChange={(e) => setLocation(e.target.value)} /></Field>}
-        {kind === "event" && <><Field label="Starts"><Input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></Field><div><Field label="Ends"><Input type="datetime-local" value={end} onChange={(e) => { setEnd(e.target.value); setError(null); }} /></Field>{err("end")}</div></>}
-        {(isTask || kind === "exam") && <FieldGroup label="Importance"><Scale label="Importance" value={importance} onChange={setImportance} /></FieldGroup>}
-        {isTask && <FieldGroup label="Difficulty"><Scale label="Difficulty" low="Easy" high="Hard" value={difficulty} onChange={setDifficulty} /></FieldGroup>}
+        {kind === "event" && <><Field label="Starts" className="phone:col-span-2"><Input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></Field><div className="phone:col-span-2"><Field label="Ends"><Input type="datetime-local" value={end} onChange={(e) => { setEnd(e.target.value); setError(null); }} /></Field>{err("end")}</div></>}
+        {((isTask && all) || kind === "exam") && <FieldGroup label="Importance"><Scale label="Importance" value={importance} onChange={setImportance} /></FieldGroup>}
+        {isTask && all && <FieldGroup label="Difficulty"><Scale label="Difficulty" low="Easy" high="Hard" value={difficulty} onChange={setDifficulty} /></FieldGroup>}
         {kind === "course" && (
           <>
             <Field label="Code"><Input value={code} placeholder="ARC 301" onChange={(e) => setCode(e.target.value)} /></Field>
@@ -192,10 +209,11 @@ function Form({ preset, onClose }: { preset: QuickAddPreset; onClose: () => void
             <FieldGroup label="Colour" className="col-span-2"><ColorPicker value={color} onChange={setColor} /></FieldGroup>
           </>
         )}
-        {(isTask || kind === "exam") && <Field label={kind === "exam" ? "Topics to study, one per line" : "Steps, one per line"} className="col-span-2"><Textarea rows={3} value={steps} onChange={(e) => setSteps(e.target.value)} /></Field>}
-        {kind !== "exam" && <Field label={kind === "note" ? "Note (Markdown works)" : "Description"} className="col-span-2"><Textarea rows={kind === "note" ? 6 : 2} value={body} onChange={(e) => setBody(e.target.value)} /></Field>}
-        {isTask && <FieldGroup label="Tags" className="col-span-2"><TagPicker value={tags} onChange={setTags} /></FieldGroup>}
+        {((isTask && all) || kind === "exam") && <Field label={kind === "exam" ? "Topics to study, one per line" : "Steps, one per line"} className="col-span-2"><Textarea rows={3} value={steps} onChange={(e) => setSteps(e.target.value)} /></Field>}
+        {kind !== "exam" && all && <Field label={kind === "note" ? "Note (Markdown works)" : "Description"} className="col-span-2"><Textarea rows={kind === "note" ? 6 : 2} value={body} onChange={(e) => setBody(e.target.value)} /></Field>}
+        {isTask && all && <FieldGroup label="Tags" className="col-span-2"><TagPicker value={tags} onChange={setTags} /></FieldGroup>}
       </div>
+      {!all && <Button variant="ghost" icon={ChevronDown} className="mt-3 -ml-3" onClick={() => setExpanded(true)}>More details</Button>}
     </Modal>
   );
 }

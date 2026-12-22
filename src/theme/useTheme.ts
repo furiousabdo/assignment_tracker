@@ -61,6 +61,8 @@ export function useApplyTheme() {
     root.dataset.theme = resolved.theme.id;
     root.dataset.mode = resolved.mode;
     root.dataset.density = density;
+    // Colours the phone's status bar. Only the web app has this tag.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved.palette.bg);
   }, [resolved, density, fontScale]);
   return resolved;
 }

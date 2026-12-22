@@ -15,6 +15,7 @@ import {
 import { Dialog as RDialog, DropdownMenu as RMenu, Popover as RPopover, Select as RSelect, Switch as RSwitch, Tooltip as RTooltip } from "radix-ui";
 import { Check, ChevronDown, X, type LucideIcon } from "lucide-react";
 import { keepOpenForWindowFrame } from "@/features/WindowFrame";
+import { BackLayer } from "@/lib/back";
 import { cn } from "@/lib/utils";
 
 // Buttons ---------------------------------------------------------------------
@@ -30,9 +31,9 @@ const VARIANTS: Record<Variant, string> = {
   danger: "bg-danger text-bg hover:brightness-105",
 };
 const SIZES: Record<Size, string> = {
-  sm: "h-8 px-3 text-[0.82rem] gap-1.5",
-  md: "h-9 px-3.5 text-[0.88rem] gap-2",
-  lg: "h-11 px-5 text-[0.95rem] gap-2",
+  sm: "h-8 px-3 text-[0.82rem] gap-1.5 phone:h-10 phone:text-[0.87rem]",
+  md: "h-9 px-3.5 text-[0.88rem] gap-2 phone:h-11 phone:text-[0.93rem]",
+  lg: "h-11 px-5 text-[0.95rem] gap-2 phone:h-12",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -94,7 +95,7 @@ export const IconButton = forwardRef<
         aria-label={label}
         aria-pressed={active}
         className={cn(
-          "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40",
+          "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40 phone:size-10",
           active && "text-accent-ink",
           className,
         )}
@@ -109,14 +110,14 @@ export const IconButton = forwardRef<
 // Fields ------------------------------------------------------------------------
 
 export const inputClass =
-  "w-full rounded-md border border-border-strong bg-card px-3 h-9 text-[0.9rem] text-fg placeholder:text-subtle transition-colors hover:border-subtle focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/20";
+  "w-full rounded-md border border-border-strong bg-card px-3 h-9 phone:h-11 text-[0.9rem] text-fg placeholder:text-subtle transition-colors hover:border-subtle focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/20";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
   return <input ref={ref} className={cn(inputClass, className)} {...rest} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
-  return <textarea ref={ref} className={cn(inputClass, "h-auto min-h-20 resize-y py-2 leading-relaxed", className)} {...rest} />;
+  return <textarea ref={ref} className={cn(inputClass, "h-auto phone:h-auto min-h-20 resize-y py-2 leading-relaxed", className)} {...rest} />;
 });
 
 /**
@@ -225,7 +226,7 @@ export function Select<T extends string>({
     <RSelect.Item
       key={v}
       value={v}
-      className="relative flex h-8 cursor-pointer items-center gap-2 rounded-sm pr-8 pl-2.5 text-[0.87rem] outline-none select-none data-[highlighted]:bg-hover"
+      className="relative flex h-8 phone:h-11 cursor-pointer items-center gap-2 rounded-sm pr-8 pl-2.5 text-[0.87rem] phone:text-[0.95rem] outline-none select-none data-[highlighted]:bg-hover"
     >
       {color && <Dot color={color} />}
       <RSelect.ItemText>{text}</RSelect.ItemText>
@@ -239,7 +240,7 @@ export function Select<T extends string>({
     <RSelect.Root value={value ?? (noneLabel ? NONE : "")} onValueChange={(v) => onChange(v === NONE ? null : (v as T))}>
       <RSelect.Trigger
         aria-label={label}
-        className={cn(inputClass, "flex cursor-pointer items-center justify-between gap-2 text-left data-[placeholder]:text-subtle", size === "sm" && "h-8 px-2.5 text-[0.82rem]", className)}
+        className={cn(inputClass, "flex cursor-pointer items-center justify-between gap-2 text-left data-[placeholder]:text-subtle", size === "sm" && "h-8 px-2.5 text-[0.82rem] phone:h-10", className)}
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
           {current?.color && <Dot color={current.color} />}
@@ -250,7 +251,7 @@ export function Select<T extends string>({
         <ChevronDown size={14} className="shrink-0 text-subtle" />
       </RSelect.Trigger>
       <RSelect.Portal>
-        <RSelect.Content position="popper" sideOffset={5} className="pop z-[80] max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-border-strong bg-card text-fg shadow-soft">
+        <RSelect.Content position="popper" sideOffset={5} className="pop z-[80] max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border border-border-strong bg-card text-fg shadow-soft">
           <RSelect.Viewport className="p-1">
             {noneLabel && item(NONE, noneLabel)}
             {options.map((o) => item(o.value, o.label, o.color))}
@@ -287,7 +288,7 @@ export function CheckCircle({ checked, onChange, label, color, size = 19, classN
         onChange();
       }}
       style={{ width: size, height: size, borderColor: color ?? "var(--subtle)", background: checked ? (color ?? "var(--accent)") : undefined }}
-      className={cn("group/check inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.6px] transition-colors", className)}
+      className={cn("tap group/check inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.6px] transition-colors", className)}
     >
       <Check size={size * 0.62} strokeWidth={3} className={cn("transition-opacity", checked ? "text-card opacity-100" : "text-muted opacity-0 group-hover/check:opacity-60")} />
     </button>
@@ -305,7 +306,7 @@ export function SelectBox({ checked, onChange, label }: { checked: boolean | "mi
         e.stopPropagation();
         onChange();
       }}
-      className={cn("inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-border-strong transition-colors hover:border-accent", checked && "border-accent bg-accent text-accent-fg")}
+      className={cn("tap inline-flex size-4 phone:size-5 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-border-strong transition-colors hover:border-accent", checked && "border-accent bg-accent text-accent-fg")}
     >
       {checked === true && <Check size={11} strokeWidth={3.2} />}
       {checked === "mixed" && <span className="h-[2px] w-2 bg-current" />}
@@ -315,7 +316,7 @@ export function SelectBox({ checked, onChange, label }: { checked: boolean | "mi
 
 export function Segmented<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; icon?: LucideIcon }[]; label: string; className?: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex max-w-full overflow-x-auto rounded-md bg-card-2 p-[3px]", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("no-bar inline-flex max-w-full overflow-x-auto rounded-md bg-card-2 p-[3px]", className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -324,7 +325,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-[0.82rem] font-medium whitespace-nowrap text-muted transition-colors hover:text-fg",
+            "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-[0.82rem] phone:h-9 phone:flex-1 phone:justify-center phone:text-[0.87rem] font-medium whitespace-nowrap text-muted transition-colors hover:text-fg",
             value === o.value && "bg-card text-fg shadow-sm",
           )}
         >
@@ -387,21 +388,22 @@ export function Modal({
           {...(description ? {} : { "aria-describedby": undefined })}
           onInteractOutside={keepOpenForWindowFrame}
           style={{ maxWidth: width }}
-          className="dialog fixed top-[10vh] left-1/2 z-50 flex max-h-[80vh] w-[calc(100vw-2.5rem)] -translate-x-1/2 flex-col rounded-lg border border-border-strong bg-card text-fg shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)] focus:outline-none"
+          className="dialog fixed top-[10vh] left-1/2 z-50 flex max-h-[80vh] w-[calc(100vw-2.5rem)] -translate-x-1/2 flex-col rounded-lg border border-border-strong bg-card text-fg shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)] focus:outline-none phone:top-auto phone:bottom-(--kb) phone:left-0 phone:max-h-[calc(var(--vvh)-env(safe-area-inset-top)-1.5rem)] phone:w-full phone:max-w-none! phone:translate-x-0 phone:rounded-t-[1.35rem] phone:rounded-b-none phone:border-x-0 phone:border-b-0"
         >
-          <div className={cn("flex items-start justify-between gap-4 px-6 pt-5 pb-3", hideHeader && "sr-only")}>
+          <BackLayer />
+          <div className={cn("flex items-start justify-between gap-4 px-6 pt-5 pb-3 phone:px-5", hideHeader && "sr-only")}>
             <div>
               <RDialog.Title className="font-display text-[1.35rem] leading-tight">{title}</RDialog.Title>
               {description && <RDialog.Description className="mt-1.5 text-[0.88rem] leading-relaxed text-muted">{description}</RDialog.Description>}
             </div>
             <RDialog.Close asChild>
-              <button aria-label="Close" className="-mr-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg">
+              <button aria-label="Close" className="-mr-2 inline-flex size-8 phone:size-10 phone:-mt-1 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg">
                 <X size={17} strokeWidth={1.7} />
               </button>
             </RDialog.Close>
           </div>
-          {children && <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-5">{children}</div>}
-          {footer && <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3.5">{footer}</div>}
+          {children && <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-5 phone:px-5", !footer && "phone:pb-[calc(1.25rem+env(safe-area-inset-bottom))]")}>{children}</div>}
+          {footer && <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3.5 phone:px-5 phone:pt-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
         </RDialog.Content>
       </RDialog.Portal>
     </RDialog.Root>
@@ -417,8 +419,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           aria-describedby={undefined}
           onInteractOutside={keepOpenForWindowFrame}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="sheet fixed inset-y-0 right-0 z-40 flex w-[min(640px,94vw)] flex-col border-l border-border-strong bg-card text-fg shadow-[0_0_80px_-20px_rgba(0,0,0,0.5)] focus:outline-none"
+          className="sheet fixed inset-y-0 right-0 z-40 flex w-[min(640px,94vw)] flex-col border-l border-border-strong bg-card text-fg shadow-[0_0_80px_-20px_rgba(0,0,0,0.5)] focus:outline-none phone:w-full phone:border-l-0 phone:pt-[env(safe-area-inset-top)] phone:pb-(--kb)"
         >
+          <BackLayer />
           <RDialog.Title className="sr-only">{title}</RDialog.Title>
           {children}
         </RDialog.Content>
@@ -464,7 +467,7 @@ export function Menu({ trigger, items, align = "end", label }: { trigger: ReactN
                   if (it.keepOpen) e.preventDefault();
                   it.onSelect();
                 }}
-                className={cn("flex h-8 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-[0.86rem] outline-none data-[highlighted]:bg-hover", it.danger && "text-danger")}
+                className={cn("flex h-8 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-[0.86rem] phone:h-11 phone:text-[0.95rem] outline-none data-[highlighted]:bg-hover", it.danger && "text-danger")}
               >
                 {it.icon && <it.icon size={15} strokeWidth={1.7} className={it.danger ? "" : "text-muted"} />}
                 {it.color && <Dot color={it.color} />}
@@ -488,7 +491,7 @@ export function Popover({ trigger, children, align = "end", open, onOpenChange, 
           align={align}
           sideOffset={6}
           collisionPadding={10}
-          className={cn("pop z-[70] rounded-lg border border-border-strong bg-card p-4 text-fg shadow-soft focus:outline-none", className)}
+          className={cn("pop z-[70] max-w-[calc(100vw-1.25rem)] rounded-lg border border-border-strong bg-card p-4 text-fg shadow-soft focus:outline-none", className)}
         >
           {children}
         </RPopover.Content>
@@ -532,14 +535,14 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
   return (
-    <header className="mb-7">
+    <header className="mb-7 phone:mb-5">
       {back}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 phone:items-center">
         <div className="min-w-0">
           <h1 className="font-display text-[calc(2rem*var(--display-scale))] leading-[1.12] text-balance">{title}</h1>
           {description && <p className="mt-2 max-w-[62ch] text-[0.94rem] text-muted">{description}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 phone:max-w-full">{actions}</div>}
       </div>
     </header>
   );

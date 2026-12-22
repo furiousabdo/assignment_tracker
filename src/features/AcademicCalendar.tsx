@@ -1,18 +1,20 @@
-import { useCallback, useMemo, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import { Calendar, dateFnsLocalizer, type CalendarProps, type EventProps, type View } from "react-big-calendar";
 import dndModule, { type EventInteractionArgs, type withDragAndDropProps } from "react-big-calendar/lib/addons/dragAndDrop";
 import { addDays, addHours, addMinutes, differenceInCalendarDays, endOfDay, endOfWeek, format, getDay, min, parse, startOfDay, startOfWeek } from "date-fns";
 import { enUS } from "date-fns/locale";
-import { Check, ChevronLeft, ChevronRight, Flag, FolderKanban, GraduationCap, Repeat } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flag, FolderKanban, GraduationCap, Palette, Repeat } from "lucide-react";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import "react-big-calendar/lib/addons/dragAndDrop/styles.css";
 import "@/styles/calendar.css";
-import { Button, EmptyState, IconButton, Segmented } from "@/components/ui";
+import { Button, EmptyState, IconButton, Menu, Segmented } from "@/components/ui";
 import { EVENT_KINDS, TYPE_COLORS } from "@/lib/constants";
+import { usePhone } from "@/lib/phone";
 import { cn, daysUntil, parseDay, todayKey } from "@/lib/utils";
 import { updateEvent, updateExam, updateMilestone, updateProject, updateTask, useData } from "@/store/data";
 import { useCourseMap } from "@/store/selectors";
 import { toast, useUI } from "@/store/ui";
+import { landOn, PhoneMonth } from "./PhoneMonth";
 
 type Kind = "task" | "project" | "milestone" | "exam" | "event";
 interface Item {
@@ -60,7 +62,10 @@ export function AcademicCalendar({ only }: { only?: "tasks" }) {
   const s = useData();
   const courses = useCourseMap();
   const ui = useUI.getState();
-  const [view, setView] = useState<V>("month");
+  const phone = usePhone();
+  const [chosenView, setView] = useState<V>("month");
+  // Seven columns of hours don't fit a phone.
+  const view = phone && chosenView === "week" ? "day" : chosenView;
   const [date, setDate] = useState(new Date());
   const [colorBy, setColorBy] = useState<"course" | "type">("course");
   const wso = s.settings.weekStartsOn;
@@ -127,23 +132,36 @@ export function AcademicCalendar({ only }: { only?: "tasks" }) {
     toast({ title: `Moved to ${format(start, time ? "EEE d MMM, HH:mm" : "EEE d MMM")}`, description: i.title, action: { label: "Undo", onClick: () => void write(todayKey(prev.start), prev.allDay ? null : format(prev.start, "HH:mm"), prev.start, prev.end, prev.allDay) } });
   };
 
-  const go = (n: number) => setDate(view === "month" ? new Date(date.getFullYear(), date.getMonth() + n, 1) : addDays(date, n * (view === "week" ? 7 : view === "day" ? 1 : 30)));
+  // The floating button on a phone adds to the day you're looking at.
+  useEffect(() => {
+    if (!phone) return;
+    const hour = Math.min(22, new Date().getHours() + 1);
+    useUI.setState({ addPreset: { dueDate: todayKey(date), start: addHours(startOfDay(date), hour).toISOString() } });
+    return () => useUI.setState({ addPreset: null });
+  }, [phone, date]);
+
+  const go = (n: number) => setDate(view === "month" && phone ? landOn(new Date(date.getFullYear(), date.getMonth() + n, 1)) : view === "month" ? new Date(date.getFullYear(), date.getMonth() + n, 1) : addDays(date, n * (view === "week" ? 7 : view === "day" ? 1 : 30)));
   const wk = { start: startOfWeek(date, { weekStartsOn: wso }), end: endOfWeek(date, { weekStartsOn: wso }) };
-  const title = view === "month" ? format(date, "MMMM yyyy") : view === "day" ? format(date, "EEEE, d MMMM") : view === "week" ? `${format(wk.start, "d MMM")} to ${format(wk.end, "d MMM")}` : `From ${format(date, "d MMMM")}`;
+  const title = phone && view !== "week" ? format(date, view === "month" ? "MMM yyyy" : "EEE d MMM") : view === "month" ? format(date, "MMMM yyyy") : view === "day" ? format(date, "EEEE, d MMMM") : view === "week" ? `${format(wk.start, "d MMM")} to ${format(wk.end, "d MMM")}` : `From ${format(date, "d MMMM")}`;
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h2 className="mr-2 font-display text-[calc(1.45rem*var(--display-scale))] leading-none">{title}</h2>
+        <h2 className="mr-2 font-display text-[calc(1.45rem*var(--display-scale))] leading-none phone:mr-0 phone:flex-1 phone:text-[calc(1.6rem*var(--display-scale))]">{title}</h2>
         <IconButton icon={ChevronLeft} label="Earlier" onClick={() => go(-1)} />
         <IconButton icon={ChevronRight} label="Later" onClick={() => go(1)} />
         <Button size="sm" onClick={() => setDate(new Date())}>Today</Button>
-        <span className="flex-1" />
-        <Segmented label="Colour by" value={colorBy} onChange={setColorBy} options={[{ value: "course", label: "By course" }, { value: "type", label: "By type" }]} />
-        <Segmented<V> label="Calendar view" value={view} onChange={setView} options={[...VIEWS]} />
+        {!phone && <span className="flex-1" />}
+        {phone ? (
+          <Menu label="Colour by" trigger={<button type="button" aria-label="Colours" className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-muted"><Palette size={18} strokeWidth={1.7} /></button>}
+            items={[{ label: "Colour by course", checked: colorBy === "course", onSelect: () => setColorBy("course") }, { label: "Colour by type", checked: colorBy === "type", onSelect: () => setColorBy("type") }]} />
+        ) : <Segmented label="Colour by" value={colorBy} onChange={setColorBy} options={[{ value: "course", label: "By course" }, { value: "type", label: "By type" }]} />}
+        <Segmented<V> label="Calendar view" value={view} onChange={setView} options={VIEWS.filter((v) => !phone || v.value !== "week")} className="phone:w-full" />
       </div>
-      {view === "agenda" ? <Agenda items={items} from={startOfDay(date)} onOpen={open} /> : (
-        <div className="surface overflow-hidden" style={{ height: "max(36rem, calc(100vh - 15rem))" }}>
+      {view === "agenda" ? <Agenda items={items} from={startOfDay(date)} onOpen={open} /> : view === "month" && phone ? (
+        <PhoneMonth items={items} date={date} setDate={setDate} weekStartsOn={wso} onOpen={open} />
+      ) : (
+        <div className="surface overflow-hidden" style={{ height: phone ? "max(24rem, calc(100vh - 19rem))" : "max(36rem, calc(100vh - 15rem))" }}>
           <DnDCalendar
             localizer={localizer} events={items} view={view as View} date={date} toolbar={false} popup selectable resizable
             onView={(v) => setView(v as V)} onNavigate={setDate} views={["month", "week", "day"]}
@@ -164,7 +182,7 @@ export function AcademicCalendar({ only }: { only?: "tasks" }) {
           />
         </div>
       )}
-      {view !== "agenda" && <p className="mt-3 text-[0.8rem] text-subtle">Click a day to add something. Drag anything to reschedule it.</p>}
+      {view !== "agenda" && !(phone && view === "month") && <p className="mt-3 text-[0.8rem] text-subtle">{phone ? "Tap an hour to add something. Hold anything, then drag to reschedule it." : "Click a day to add something. Drag anything to reschedule it."}</p>}
     </div>
   );
 }
@@ -175,21 +193,21 @@ function Agenda({ items, from, onOpen }: { items: Item[]; from: Date; onOpen: (i
   if (!list.length) return <EmptyState art="calendar" title="Nothing scheduled" description="The next 60 days are open." />;
   const days = [...new Set(list.map((i) => todayKey(i.start)))];
   return (
-    <div className="surface px-6 py-2">
+    <div className="surface px-6 py-2 phone:px-4">
       {days.map((d) => {
         const at = parseDay(d)!;
         const n = differenceInCalendarDays(at, new Date());
         return (
-          <section key={d} className="flex gap-8 border-b border-border py-4 last:border-0">
-            <h3 className="w-28 shrink-0"><span className={cn("block text-[0.98rem] font-semibold", n === 0 && "text-accent-ink")}>{n === 0 ? "Today" : n === 1 ? "Tomorrow" : format(at, "EEEE")}</span><span className="text-[0.82rem] text-muted">{format(at, "d MMMM")}</span></h3>
+          <section key={d} className="flex gap-8 border-b border-border py-4 last:border-0 phone:flex-col phone:gap-2">
+            <h3 className="w-28 shrink-0 phone:flex phone:w-full phone:items-baseline phone:gap-2"><span className={cn("block text-[0.98rem] font-semibold", n === 0 && "text-accent-ink")}>{n === 0 ? "Today" : n === 1 ? "Tomorrow" : format(at, "EEEE")}</span><span className="text-[0.82rem] text-muted">{format(at, "d MMMM")}</span></h3>
             <ul className="min-w-0 flex-1 space-y-0.5">
               {list.filter((i) => todayKey(i.start) === d).map((i) => (
                 <li key={i.id}>
-                  <button type="button" onClick={() => onOpen(i)} className="flex w-full cursor-pointer items-center gap-4 rounded-md px-2 py-1.5 text-left hover:bg-hover">
-                    <span className="w-14 text-[0.82rem] text-muted tabular">{i.allDay ? "" : format(i.start, "HH:mm")}</span>
+                  <button type="button" onClick={() => onOpen(i)} className="flex w-full cursor-pointer items-center gap-4 rounded-md px-2 py-1.5 text-left hover:bg-hover phone:gap-3 phone:px-0 phone:py-2.5">
+                    <span className="w-14 phone:w-11 text-[0.82rem] text-muted tabular">{i.allDay ? "" : format(i.start, "HH:mm")}</span>
                     <span className="size-2 shrink-0 rounded-full" style={{ background: i.color }} />
                     <span className={cn("min-w-0 flex-1 truncate text-[0.92rem]", i.done && "text-subtle line-through")}>{i.title}</span>
-                    <span className="text-[0.82rem] text-muted">{i.meta}</span>
+                    <span className="text-[0.82rem] text-muted phone:max-w-[35%] phone:truncate">{i.meta}</span>
                   </button>
                 </li>
               ))}

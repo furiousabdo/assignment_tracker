@@ -4,6 +4,7 @@
 
 import { create } from "zustand";
 import { playChime } from "@/lib/audio";
+import { isTauri } from "@/data/driver";
 import { sendDesktopNotification } from "@/lib/native";
 import { recordFocusSession, useData } from "./data";
 import { toast } from "./ui";
@@ -91,7 +92,8 @@ async function record(completed: boolean) {
     projectId: project?.id ?? null,
     courseId: task?.courseId ?? project?.courseId ?? null,
     startedAt: s.startedAt,
-    endedAt: new Date().toISOString(),
+    // A phone that was asleep notices the end late.
+    endedAt: new Date(completed ? Math.min(Date.now(), s.endAt) : Date.now()).toISOString(),
     durationSeconds: seconds,
     completed,
   }).catch(() => null);
@@ -130,4 +132,37 @@ export async function skipTimer() {
   advance(false);
   const saved = await saving;
   if (saved) toast({ title: "Session ended early", description: `${Math.round(saved.durationSeconds / 60)} min of focus saved.` });
+}
+
+// Phones often close a web app while the screen is locked, so the browser version
+// remembers the timer and picks it up again. The desktop app keeps running.
+
+const SAVED = "studie-timer";
+
+/** Restores the timer once the data is loaded. Finishes it if its time has passed. */
+export function restoreTimer() {
+  if (isTauri()) return;
+  const stop = useTimer.subscribe((s, prev) => {
+    // Ticks only change the time left, which `endAt` already implies.
+    if (s.status === prev.status && s.endAt === prev.endAt && s.phase === prev.phase && s.taskId === prev.taskId && s.projectId === prev.projectId) return;
+    try {
+      if (s.status === "idle") localStorage.removeItem(SAVED);
+      else localStorage.setItem(SAVED, JSON.stringify(s));
+    } catch {
+      /* Storage is full or blocked. The timer still runs while the app is open. */
+    }
+  });
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED) ?? "null") as TimerState | null;
+    if (saved && saved.status !== "idle" && saved.phase in PHASE_LABEL && get().status === "idle") {
+      set(saved);
+      if (saved.status === "running") {
+        interval ??= setInterval(tick, 250);
+        tick();
+      }
+    }
+  } catch {
+    localStorage.removeItem(SAVED);
+  }
+  return stop;
 }
