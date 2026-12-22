@@ -15,7 +15,7 @@ export interface SqlDriver {
   kind: "tauri" | "browser" | "memory";
   execute(sql: string, params?: SqlValue[]): Promise<void>;
   select<T = Record<string, unknown>>(sql: string, params?: SqlValue[]): Promise<T[]>;
-  /** Run several statements atomically where the backend allows it. */
+  /** Run several statements atomically. */
   batch(statements: { sql: string; params?: SqlValue[] }[]): Promise<void>;
   location: string;
 }
@@ -23,9 +23,10 @@ export interface SqlDriver {
 export const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export async function createTauriDriver(): Promise<SqlDriver> {
-  const { default: Database } = await import("@tauri-apps/plugin-sql");
+  const [{ default: Database }, { invoke }] = await Promise.all([import("@tauri-apps/plugin-sql"), import("@tauri-apps/api/core")]);
   const db = await Database.load("sqlite:studie.db");
-  await db.execute("PRAGMA foreign_keys = ON");
+  // Foreign keys are enabled per connection by the native driver.
+  await db.select("PRAGMA journal_mode = WAL");
   return {
     kind: "tauri",
     location: "studie.db (app config directory)",
@@ -36,10 +37,8 @@ export async function createTauriDriver(): Promise<SqlDriver> {
       return (await db.select<T[]>(sql, params)) as T[];
     },
     async batch(statements) {
-      // tauri-plugin-sql uses a connection pool, so BEGIN/COMMIT across calls
-      // cannot be guaranteed to share a connection. Statements run in order;
-      // callers take a backup before any destructive multi-step operation.
-      for (const s of statements) await db.execute(s.sql, s.params ?? []);
+      // One native transaction (see execute_batch in src-tauri/src/lib.rs).
+      await invoke("execute_batch", { statements });
     },
   };
 }

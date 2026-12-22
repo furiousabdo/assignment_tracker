@@ -231,3 +231,12 @@ input[type="range"] {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Overlay motion */
+@keyframes studie-fade { from { opacity: 0; } }
+@keyframes studie-pop { from { opacity: 0; scale: 0.97; } }
+@keyframes studie-sheet { from { transform: translateX(36px); opacity: 0; } }
+.overlay { animation: studie-fade 0.18s ease both; }
+.pop { animation: studie-pop 0.13s ease both; }
+.dialog { animation: studie-pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sheet { animation: studie-sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

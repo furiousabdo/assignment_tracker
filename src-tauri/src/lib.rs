@@ -1,9 +1,60 @@
 //! STUDIÉ native shell.
 //!
 //! The application is local-first: all academic data lives in a SQLite
-//! database inside the per-user app data directory. The frontend talks to it
+//! database inside the per-user app config directory. The frontend talks to it
 //! through `tauri-plugin-sql`; schema migrations are versioned and applied by
 //! the frontend data layer on startup (see `src/data/migrations.ts`).
+
+use serde::Deserialize;
+use serde_json::Value;
+use tauri::State;
+use tauri_plugin_sql::{DbInstances, DbPool};
+
+/// The only database the frontend may run batches against.
+const DB_URL: &str = "sqlite:studie.db";
+
+#[derive(Deserialize)]
+struct Statement {
+    sql: String,
+    #[serde(default)]
+    params: Vec<Value>,
+}
+
+/// Runs every statement inside one transaction: all of them apply or none do.
+///
+/// The SQL plugin hands each call a pooled connection, so `BEGIN`/`COMMIT`
+/// cannot be issued from the frontend. Migrations and backup restores need
+/// atomicity, which this command provides on the plugin's own pool.
+#[tauri::command]
+async fn execute_batch(
+    instances: State<'_, DbInstances>,
+    statements: Vec<Statement>,
+) -> Result<(), String> {
+    let instances = instances.0.read().await;
+    let DbPool::Sqlite(pool) = instances
+        .get(DB_URL)
+        .ok_or_else(|| "The database is not open.".to_string())?;
+
+    // Dropping an uncommitted transaction rolls it back.
+    let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
+    for statement in statements {
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(statement.sql));
+        for value in statement.params {
+            query = match value {
+                Value::Null => query.bind(None::<String>),
+                Value::Bool(b) => query.bind(b),
+                Value::Number(n) => match n.as_i64() {
+                    Some(i) => query.bind(i),
+                    None => query.bind(n.as_f64().unwrap_or_default()),
+                },
+                Value::String(s) => query.bind(s),
+                other => query.bind(other.to_string()),
+            };
+        }
+        query.execute(&mut *tx).await.map_err(|e| e.to_string())?;
+    }
+    tx.commit().await.map_err(|e| e.to_string())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -13,6 +64,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![execute_batch])
         .run(tauri::generate_context!())
         .expect("error while running STUDIÉ");
 }

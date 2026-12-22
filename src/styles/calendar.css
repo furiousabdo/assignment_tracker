@@ -1,0 +1,40 @@
+/* React Big Calendar, restyled with STUDIÉ tokens. */
+.rbc-calendar { font-size: 0.84rem; color: var(--fg); }
+.rbc-month-view, .rbc-time-view { border: 0; }
+.rbc-header { border: 0 !important; padding: 0.7rem 0.6rem 0.5rem; font-weight: 500; font-size: 0.8rem; color: var(--muted); text-align: left; }
+.rbc-time-view .rbc-header { text-align: center; }
+.rbc-month-row, .rbc-day-bg, .rbc-time-content, .rbc-time-header-content, .rbc-timeslot-group, .rbc-day-slot .rbc-time-slot, .rbc-time-content > * + * > * { border-color: var(--border) !important; }
+.rbc-day-slot .rbc-time-slot { border-top-color: color-mix(in oklab, var(--border) 45%, transparent) !important; }
+.rbc-month-row + .rbc-month-row { border-top: 1px solid var(--border); }
+.rbc-off-range-bg { background: color-mix(in oklab, var(--card-2) 35%, transparent); }
+.rbc-off-range { color: var(--subtle); }
+.rbc-today { background: var(--accent-soft); }
+.rbc-date-cell { text-align: left; padding: 0.4rem 0.55rem 0.2rem; font-variant-numeric: tabular-nums; }
+.rbc-date-cell.rbc-now { font-weight: 700; color: var(--accent-ink); }
+.rbc-button-link { cursor: pointer; }
+.rbc-event, .rbc-day-slot .rbc-background-event {
+  --ev: var(--accent);
+  background: color-mix(in oklab, var(--ev) 17%, var(--card)) !important;
+  color: var(--fg) !important;
+  border: 0 !important;
+  border-radius: calc(var(--r) * 0.45) !important;
+  box-shadow: inset 3px 0 0 var(--ev);
+  padding: 2px 6px 2px 9px !important;
+  font-size: 0.8rem;
+}
+.rbc-event:hover { background: color-mix(in oklab, var(--ev) 28%, var(--card)) !important; }
+.rbc-event.is-exam { background: var(--ev) !important; color: #fff !important; }
+.rbc-event.is-soon { outline: 1px solid color-mix(in oklab, var(--ev) 70%, transparent); outline-offset: -1px; font-weight: 600; }
+.rbc-event:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+.rbc-row-segment { padding: 0 4px 2px; }
+.rbc-show-more { background: none; color: var(--accent-ink); font-size: 0.77rem; font-weight: 500; padding: 0 10px; }
+.rbc-overlay { background: var(--card); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--r); box-shadow: var(--shadow); padding: 0.75rem; z-index: 40; }
+.rbc-overlay-header { border-color: var(--border); margin: -0.75rem -0.75rem 0.5rem; padding: 0.5rem 0.75rem; }
+.rbc-time-gutter .rbc-timeslot-group, .rbc-label { color: var(--subtle); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.rbc-current-time-indicator { background: var(--danger); height: 2px; }
+.rbc-event-label { font-size: 0.72rem; opacity: 0.75; }
+.rbc-allday-cell { max-height: 9rem; overflow-y: auto; }
+.rbc-time-header.rbc-overflowing { border-color: var(--border); }
+.rbc-slot-selection, .rbc-selected-cell { background: color-mix(in oklab, var(--accent) 22%, transparent); color: var(--fg); }
+.rbc-addons-dnd .rbc-addons-dnd-drag-preview { opacity: 0.75; }
+.rbc-addons-dnd-dragged-event { opacity: 0.35; }

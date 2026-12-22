@@ -142,8 +142,11 @@ export async function clearAll(keepPreferences = false) {
 
 export async function restoreSnapshot(snapshot: Snapshot) {
   const s = validateSnapshot(snapshot);
-  await clearAll();
-  const stmts: { sql: string; params: SqlValue[] }[] = [];
+  // Clearing and restoring share one transaction, so a bad file changes nothing.
+  const stmts: { sql: string; params: SqlValue[] }[] = [
+    ...[...RESTORE_ORDER].reverse().map((k) => ({ sql: `DELETE FROM ${TABLES[k].table}`, params: [] })),
+    { sql: "DELETE FROM user_preferences", params: [] },
+  ];
   for (const key of RESTORE_ORDER) {
     const def = TABLES[key];
     for (const row of s.data[key] ?? []) {

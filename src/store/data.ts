@@ -118,7 +118,15 @@ async function loadCollections(): Promise<Collections> {
   };
 }
 
-export async function initData(driver?: Parameters<typeof repo.openDatabase>[0]) {
+let opening: Promise<void> | null = null;
+
+/** Opens the database and loads everything. Concurrent calls share one attempt. */
+export function initData(driver?: Parameters<typeof repo.openDatabase>[0]): Promise<void> {
+  opening ??= open(driver).finally(() => (opening = null));
+  return opening;
+}
+
+async function open(driver?: Parameters<typeof repo.openDatabase>[0]) {
   try {
     await repo.openDatabase(driver);
     const [collections, saved] = await Promise.all([loadCollections(), repo.getPref<Partial<Settings>>("settings")]);
@@ -258,6 +266,9 @@ export async function updateTask(id: string, patch: Partial<Task>) {
     if (patch.progress >= 100 && before.status !== "completed") {
       p.status = "completed";
       p.completedAt = nowISO();
+    } else if (patch.progress < 100 && before.status === "completed") {
+      p.status = "in_progress";
+      p.completedAt = null;
     } else if (patch.progress > 0 && before.status === "not_started") {
       p.status = "in_progress";
     }
@@ -333,7 +344,8 @@ interface TaskBundle {
   resources: Resource[];
   dependencies: TaskDependency[];
   events: CalendarEvent[];
-  children: Task[];
+  noteIds: string[];
+  sessionIds: string[];
 }
 
 function bundleFor(id: string): TaskBundle | null {
@@ -348,7 +360,8 @@ function bundleFor(id: string): TaskBundle | null {
     resources: s.resources.filter((r) => r.taskId === id),
     dependencies: s.dependencies.filter((d) => d.taskId === id || d.dependsOnId === id),
     events: s.events.filter((e) => e.taskId === id),
-    children: [],
+    noteIds: s.notes.filter((n) => n.taskId === id).map((n) => n.id),
+    sessionIds: s.focusSessions.filter((f) => f.taskId === id).map((f) => f.id),
   };
 }
 
@@ -360,6 +373,8 @@ async function restoreBundle(b: TaskBundle) {
   for (const r of b.resources) await repo.upsert("resources", r);
   for (const d of b.dependencies) await quiet(repo.upsert("dependencies", d));
   for (const e of b.events) await repo.upsert("events", e);
+  for (const id of b.noteIds) await repo.update("notes", id, { taskId: b.task.id });
+  for (const id of b.sessionIds) await repo.update("focusSessions", id, { taskId: b.task.id });
 }
 
 /** Deletes tasks with an Undo affordance. */

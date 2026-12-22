@@ -1,0 +1,100 @@
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { TipProvider } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { CommandPalette } from "@/features/Palette";
+import { EventDialog } from "@/features/EventDialog";
+import { QuickAdd } from "@/features/QuickAdd";
+import { Celebration, ConfirmDialog, ErrorBoundary, ShortcutsDialog, Sidebar, Toasts, TopBar, useGlobalShortcuts } from "@/features/shell";
+import { TaskSheet } from "@/features/TaskSheet";
+import { dailyBackup } from "@/data/backup";
+import { ArchivePage } from "@/pages/Archive";
+import { Assignments } from "@/pages/Assignments";
+import { CalendarPage } from "@/pages/CalendarPage";
+import { Courses } from "@/pages/Courses";
+import { Dashboard } from "@/pages/Dashboard";
+import { Exams } from "@/pages/Exams";
+import { Focus, FocusMode } from "@/pages/Focus";
+import { Notes } from "@/pages/Notes";
+import { Onboarding } from "@/pages/Onboarding";
+import { Plan, Review } from "@/pages/Planning";
+import { Projects } from "@/pages/Projects";
+import { Settings } from "@/pages/Settings";
+import { Tasks } from "@/pages/Tasks";
+import { initData, useData } from "@/store/data";
+import { startReminderLoop } from "@/store/reminders";
+import { useUI, type Page } from "@/store/ui";
+import { useApplyTheme } from "@/theme/useTheme";
+
+const Analytics = lazy(() => import("@/pages/Analytics").then((m) => ({ default: m.Analytics })));
+
+const PAGES: Record<Page, React.ComponentType> = {
+  dashboard: Dashboard, tasks: Tasks, assignments: Assignments, projects: Projects, exams: Exams, calendar: CalendarPage, courses: Courses,
+  focus: Focus, analytics: Analytics, notes: Notes, archive: ArchivePage, settings: Settings, plan: Plan, review: Review,
+};
+
+export function App() {
+  const ready = useData((s) => s.ready);
+  const error = useData((s) => s.error);
+  const onboarded = useData((s) => s.settings.onboarded);
+  useApplyTheme();
+  useGlobalShortcuts(ready && onboarded);
+  useEffect(() => {
+    if (!useData.getState().ready) void initData();
+  }, []);
+  useEffect(() => {
+    if (!ready || !onboarded) return;
+    dailyBackup().catch((e) => console.error("[studie] daily backup failed", e));
+    return startReminderLoop();
+  }, [ready, onboarded]);
+
+  if (error) {
+    return (
+      <div role="alert" className="flex h-full flex-col items-center justify-center p-10 text-center">
+        <h1 className="font-display text-[1.7rem]">STUDIÉ couldn't open its database</h1>
+        <p className="mt-2 max-w-md text-[0.93rem] leading-relaxed text-muted">Your file hasn't been changed. Close any other STUDIÉ window and try again.</p>
+        <p className="mt-4 max-w-lg rounded-md bg-card-2 p-3 font-mono text-[0.8rem] break-words text-muted">{error}</p>
+        <Button className="mt-5" onClick={() => void initData()}>Try again</Button>
+      </div>
+    );
+  }
+  if (!ready) return <div className="h-full bg-bg" aria-busy="true" />;
+  return (
+    <TipProvider delayDuration={450} skipDelayDuration={200}>
+      <ErrorBoundary>{onboarded ? <Workspace /> : <Onboarding />}</ErrorBoundary>
+      <ConfirmDialog />
+      <Toasts />
+    </TipProvider>
+  );
+}
+
+function Workspace() {
+  const route = useUI((s) => s.route);
+  const focusMode = useUI((s) => s.focusMode);
+  const main = useRef<HTMLElement>(null);
+  const Current = PAGES[route.page];
+  // Notes switch inside the page; everything else is a new screen.
+  const key = route.page === "notes" || route.page === "settings" ? route.page : `${route.page}/${route.id ?? ""}`;
+  useEffect(() => main.current?.scrollTo({ top: 0 }), [key]);
+  return (
+    <div className="flex h-full bg-bg">
+      <Sidebar />
+      <div className="wallpaper flex min-w-0 flex-1 flex-col">
+        <TopBar />
+        <main ref={main} className="min-h-0 flex-1 overflow-y-auto">
+          <div key={key} className="animate-in mx-auto w-full max-w-[84rem] px-[clamp(1.5rem,3.2vw,3.25rem)] pt-9 pb-16">
+            <ErrorBoundary resetKey={key}>
+              <Suspense fallback={null}><Current /></Suspense>
+            </ErrorBoundary>
+          </div>
+        </main>
+      </div>
+      <TaskSheet />
+      <EventDialog />
+      <QuickAdd />
+      <CommandPalette />
+      <ShortcutsDialog />
+      <Celebration />
+      {focusMode && <FocusMode />}
+    </div>
+  );
+}
