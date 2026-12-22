@@ -1,0 +1,22 @@
+# One-time, approved by WillyJr: adds the Mac installer that the 1.2.1 build made
+# to its release, before the Apple Silicon launch test has run.
+name: Publish Mac 1.2.1
+on:
+  push:
+    branches: ["claude/project-thread-t8or1i"]
+    paths: [".github/workflows/publish-mac.yml"]
+permissions: { contents: write, actions: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          gh run download 51191424377 --name STUDIE-macOS --dir installers
+          sha256sum installers/*
+          gh release view v1.2.1 --json body --jq .body > notes.md
+          { echo "> **Mac:** this version was launch-tested on an Intel Mac, but not yet on Apple Silicon. If it doesn't open, use [1.1.0](https://github.com/$GH_REPO/releases/tag/v1.1.0)."; echo; cat notes.md; } > new.md
+          gh release edit v1.2.1 --notes-file new.md
+          gh release upload v1.2.1 installers/STUDIE-macOS-universal.dmg
