@@ -11,10 +11,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -63,8 +59,9 @@ jobs:
           $bmp.Save("$PWD/windows.png")
           if ($app.HasExited) { throw "STUDIÉ closed unexpectedly with code $($app.ExitCode)" }
           if (-not (Test-Path $db)) { throw "The database was not created" }
-          Stop-Process $app
           Write-Host "Installed to $($exe.FullName), database at $db"
+          try { ./scripts/test-window.ps1 -ProcessId $app.Id }
+          catch { Write-Output "::error title=Window test::$_"; throw }
       - uses: actions/upload-artifact@v7
         with: { name: windows-app, path: src-tauri/target/x86_64-pc-windows-msvc/release/studie.exe, if-no-files-found: error }
       - uses: actions/upload-artifact@v7

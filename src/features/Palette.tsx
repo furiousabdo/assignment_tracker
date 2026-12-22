@@ -4,6 +4,7 @@ import { BookOpen, CalendarDays, CalendarPlus, ClipboardList, FileText, FolderKa
 import { Dialog } from "radix-ui";
 import { Dot, Kbd } from "@/components/ui";
 import type { EntityType } from "@/lib/types";
+import { keepOpenForWindowFrame } from "@/features/WindowFrame";
 import { formatDay, relativeDue } from "@/lib/utils";
 import { updateSettings, useData } from "@/store/data";
 import { startTimer } from "@/store/timer";
@@ -65,7 +66,7 @@ export function CommandPalette() {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay fixed inset-0 z-50 bg-black/30" />
-        <Dialog.Content aria-describedby={undefined} className="dialog fixed top-[14vh] left-1/2 z-50 w-[min(620px,92vw)] -translate-x-1/2 overflow-hidden rounded-lg border border-border-strong bg-card text-fg shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)] focus:outline-none">
+        <Dialog.Content aria-describedby={undefined} onInteractOutside={keepOpenForWindowFrame} className="dialog fixed top-[14vh] left-1/2 z-50 w-[min(620px,92vw)] -translate-x-1/2 overflow-hidden rounded-lg border border-border-strong bg-card text-fg shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)] focus:outline-none">
           <Dialog.Title className="sr-only">Search and commands</Dialog.Title>
           <Inner close={() => setOpen(false)} />
         </Dialog.Content>

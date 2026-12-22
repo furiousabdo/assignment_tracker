@@ -182,8 +182,8 @@ export function FocusMode() {
     return () => { window.removeEventListener("keydown", key); document.removeEventListener("fullscreenchange", fs); void setFullscreen(false); };
   }, [exit]);
   return (
-    <div role="dialog" aria-label="Focus mode" data-focus-mode className="overlay fixed inset-0 z-[45] flex flex-col items-center justify-center bg-bg" style={{ backgroundImage: "radial-gradient(60vmin 60vmin at 50% 46%, var(--glow), transparent)" }}>
-      <IconButton icon={Minimize2} label="Leave full screen (Esc)" className="absolute top-6 right-6 size-10" tipSide="left" onClick={() => exit(false)} />
+    <div role="dialog" aria-label="Focus mode" data-focus-mode data-tauri-drag-region className="overlay fixed inset-0 z-[45] flex flex-col items-center justify-center bg-bg" style={{ backgroundImage: "radial-gradient(60vmin 60vmin at 50% 46%, var(--glow), transparent)" }}>
+      <IconButton icon={Minimize2} label="Leave full screen (Esc)" className="absolute top-6 right-[calc(1.5rem+var(--controls-w))] size-10" tipSide="left" onClick={() => exit(false)} />
       <p className="mb-8 h-8 max-w-[70vw] truncate font-display text-[1.4rem] text-muted">{name ?? ""}</p>
       <Dial size={Math.min(460, window.innerHeight * 0.52)} />
       <div className="mt-10"><Controls large /></div>

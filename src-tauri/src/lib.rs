@@ -102,6 +102,34 @@ fn notify(app: AppHandle, title: String, body: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Matches the outline that Windows 11 draws around the frameless window to the
+/// theme, and asks for rounded corners. Earlier versions ignore both.
+#[tauri::command]
+fn set_window_border(window: tauri::WebviewWindow, color: tauri::utils::config::Color) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        use windows_sys::Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_WINDOW_CORNER_PREFERENCE,
+            DWMWCP_ROUND,
+        };
+
+        // COLORREF is 0x00BBGGRR.
+        let border = u32::from_le_bytes([color.0, color.1, color.2, 0]);
+        let corners = DWMWCP_ROUND as u32;
+        for (attribute, value) in [
+            (DWMWA_BORDER_COLOR, &border),
+            (DWMWA_WINDOW_CORNER_PREFERENCE, &corners),
+        ] {
+            // SAFETY: both attributes take a pointer to a 32-bit value.
+            unsafe {
+                DwmSetWindowAttribute(hwnd.0 as _, attribute as u32, (value as *const u32).cast(), 4);
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (window, color);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -110,7 +138,11 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![execute_batch, notify])
+        .invoke_handler(tauri::generate_handler![
+            execute_batch,
+            notify,
+            set_window_border
+        ])
         .run(tauri::generate_context!())
         .expect("error while running STUDIÉ");
 }

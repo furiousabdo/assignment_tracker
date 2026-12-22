@@ -1,7 +1,7 @@
 {
   "name": "studie",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "STUDIÉ: your academic life, beautifully organized.",
   "type": "module",
   "scripts": {

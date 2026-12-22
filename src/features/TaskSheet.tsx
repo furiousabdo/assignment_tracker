@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Ellipsis, GripVertical, Lock, Pin, Play, Plus, Trash2, X } from "lucide-react";
+import { Ellipsis, GripVertical, Lock, PanelRightClose, Pin, Play, Plus, Trash2, X } from "lucide-react";
 import { AutoText, Button, CheckCircle, Field, FieldGroup, IconButton, Input, LinkButton, Menu, Modal, Progress, Scale, Select, Sheet } from "@/components/ui";
 import { PRIORITIES, RECURRENCES, TASK_STATUSES, TASK_TYPES } from "@/lib/constants";
 import type { PriorityLabel, Recurrence, Task, TaskStatus, TaskType } from "@/lib/types";
@@ -86,7 +86,7 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border pr-4 pl-7">
+      <div data-tauri-drag-region="deep" className="flex h-[4.2rem] shrink-0 items-center gap-1.5 border-b border-border pr-[calc(1rem+var(--controls-w))] pl-7">
         {asg ? (
           <Button size="sm" variant={asg.submittedAt ? "secondary" : "primary"} onClick={() => void submitAssignment(task.id, !asg.submittedAt)}>
             {asg.submittedAt ? "Undo submission" : "Mark submitted"}
@@ -96,14 +96,14 @@ function Body({ task, onClose }: { task: Task; onClose: () => void }) {
         )}
         <Button size="sm" variant="ghost" icon={Play} onClick={() => { startTimer({ taskId: task.id }); onClose(); navigate("focus"); }}>Focus</Button>
         <span className="flex-1" />
-        <span className="mr-1 text-[0.76rem] text-subtle">Saved {fromNow(task.updatedAt)}</span>
+        <span className="mr-1 truncate text-[0.76rem] text-subtle">Saved {fromNow(task.updatedAt)}</span>
         <IconButton icon={Pin} label={task.pinned ? "Unpin" : "Pin"} active={task.pinned} onClick={() => set({ pinned: !task.pinned })} />
         <Menu
           label="Task actions"
           items={[...taskMenuItems(task).slice(3), "separator", { label: "Save as template", icon: Plus, onSelect: () => setTplName(task.title) }]}
           trigger={<button type="button" aria-label="More actions" className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"><Ellipsis size={17} /></button>}
         />
-        <IconButton icon={X} label="Close" onClick={onClose} />
+        <IconButton icon={PanelRightClose} label="Close panel" onClick={onClose} />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-10">

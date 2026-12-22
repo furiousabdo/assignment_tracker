@@ -1,4 +1,11 @@
-The first release of STUDIÉ, an offline planner for tasks, assignments, projects, exams and focus sessions.
+STUDIÉ is an offline planner for tasks, assignments, projects, exams and focus sessions.
+
+## New in 1.1.0
+
+- **A new window on Windows.** The standard title bar is gone. The app now reaches the top of the window, with its own minimize, maximize and close buttons that match your theme.
+- Finished work on the task board no longer reads as overdue.
+
+Installing this over an earlier version keeps your data.
 
 ## Install on Windows 10 or 11
 

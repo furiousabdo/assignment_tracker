@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Dialog as RDialog, DropdownMenu as RMenu, Popover as RPopover, Select as RSelect, Switch as RSwitch, Tooltip as RTooltip } from "radix-ui";
 import { Check, ChevronDown, X, type LucideIcon } from "lucide-react";
+import { keepOpenForWindowFrame } from "@/features/WindowFrame";
 import { cn } from "@/lib/utils";
 
 // Buttons ---------------------------------------------------------------------
@@ -384,6 +385,7 @@ export function Modal({
         <RDialog.Overlay className="overlay fixed inset-0 z-50 bg-black/35" />
         <RDialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          onInteractOutside={keepOpenForWindowFrame}
           style={{ maxWidth: width }}
           className="dialog fixed top-[10vh] left-1/2 z-50 flex max-h-[80vh] w-[calc(100vw-2.5rem)] -translate-x-1/2 flex-col rounded-lg border border-border-strong bg-card text-fg shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)] focus:outline-none"
         >
@@ -413,6 +415,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         <RDialog.Overlay className="overlay fixed inset-0 z-40 bg-black/25" />
         <RDialog.Content
           aria-describedby={undefined}
+          onInteractOutside={keepOpenForWindowFrame}
           onOpenAutoFocus={(e) => e.preventDefault()}
           className="sheet fixed inset-y-0 right-0 z-40 flex w-[min(640px,94vw)] flex-col border-l border-border-strong bg-card text-fg shadow-[0_0_80px_-20px_rgba(0,0,0,0.5)] focus:outline-none"
         >

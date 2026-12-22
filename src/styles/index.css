@@ -44,6 +44,7 @@
 }
 
 :root {
+  --controls-w: 0px;
   --r: 10px;
   --pad: 1;
   --row: 2.75rem;
@@ -252,4 +253,10 @@ input[type="range"]::-webkit-slider-thumb {
 .overlay { animation: studie-fade 0.18s ease both; }
 .pop { animation: studie-pop 0.13s ease both; }
 .dialog { animation: studie-pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* Moves the frameless window where the top bar can't: on screens without one,
+   and above a dialog's dimmed background. */
+.window-drag { display: none; position: fixed; inset: 0 var(--controls-w) auto 0; height: 2.5rem; z-index: 55; pointer-events: auto; }
+body:not(:has([data-topbar])) .window-drag,
+body[data-scroll-locked]:not(:has(.sheet)) .window-drag { display: block; }
+
 .sheet { animation: studie-sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

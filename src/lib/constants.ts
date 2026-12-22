@@ -1,3 +1,4 @@
+import { version } from "../../package.json";
 import type {
   EventKind,
   ExamFormat,
@@ -11,7 +12,7 @@ import type {
   TaskType,
 } from "./types";
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION: string = version;
 
 export const TASK_TYPES: { value: TaskType; label: string; short: string }[] = [
   { value: "assignment", label: "Assignment", short: "Assignment" },

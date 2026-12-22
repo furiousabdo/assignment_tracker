@@ -1,6 +1,6 @@
 [package]
 name = "studie"
-version = "1.0.0"
+version = "1.1.0"
 description = "STUDIÉ: your academic life, beautifully organized."
 authors = ["STUDIÉ"]
 edition = "2021"
@@ -25,7 +25,7 @@ sqlx = { version = "0.9", default-features = false, features = ["sqlite", "runti
 
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.8"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_Packaging_Appx"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Storage_Packaging_Appx"] }
 
 [profile.release]
 codegen-units = 1

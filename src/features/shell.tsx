@@ -78,7 +78,7 @@ export function Sidebar() {
 
   return (
     <aside className={cn("flex h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200", collapsed ? "w-[4.2rem]" : "w-[15.2rem]")}>
-      <div className={cn("flex h-[4.2rem] items-center gap-2.5 px-4", collapsed && "justify-center px-0")}>
+      <div data-tauri-drag-region="deep" className={cn("flex h-[4.2rem] items-center gap-2.5 px-4", collapsed && "justify-center px-0")}>
         <button type="button" onClick={() => navigate("dashboard")} aria-label="STUDIÉ, go to dashboard" className="flex cursor-pointer items-center gap-2.5 rounded-md">
           <LogoMark size={29} />
           {!collapsed && <Wordmark className="text-[1.12rem]" />}
@@ -146,7 +146,7 @@ export function TopBar() {
   const timer = useTimer();
   const secs = Math.ceil(timer.remainingMs / 1000);
   return (
-    <div className="flex h-[4.2rem] shrink-0 items-center gap-2 border-b border-border px-5">
+    <div data-topbar data-tauri-drag-region="deep" className="flex h-[4.2rem] shrink-0 items-center gap-2 border-b border-border pr-[calc(1.25rem+var(--controls-w))] pl-5">
       <IconButton icon={PanelLeft} label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => void updateSettings({ sidebarCollapsed: !collapsed })} className="max-[1059px]:hidden" />
       <IconButton icon={ChevronLeft} label="Back" disabled={!ui.history.length} onClick={ui.back} />
       <button
