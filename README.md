@@ -101,6 +101,7 @@ src/features  shared pieces: task sheet, quick add, command palette
 src/pages     one file per screen
 src/theme     themes and appearance
 web           service worker, manifest and icons for the phone web app
+scripts       draws every icon from one logo (npm run icons), and Windows checks
 src-tauri     desktop shell, permissions and packaging
 store         Microsoft Store package and listing images
 ```

@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2B2018"/><text x="32" y="45" text-anchor="middle" font-family="Georgia, serif" font-size="38" fill="#F3E9D6">S</text><path d="M37 9 L44 3" stroke="#C9A566" stroke-width="3.2" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#2B2018"/>
+  <g transform="translate(0 0) scale(1)">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 20l4.5 4.5 8-9.5" stroke="#D0AC6C" stroke-width="4.8"/>
+    <path d="M52.5 19.5h-15a7 7 0 0 0 0 14h8a7 7 0 0 1 0 14h-16" stroke="#F3E9D6" stroke-width="5"/>
+  </g>
+  <circle cx="16.5" cy="33.5" r="3.7" fill="#F3E9D6"/>
+  <circle cx="16.5" cy="47.5" r="3.7" fill="#F3E9D6"/>
+  </g>
+</svg>

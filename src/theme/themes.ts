@@ -286,6 +286,7 @@ export function wallpaperCss(id: string, p: Palette): string {
 /** Converts a resolved theme into CSS custom properties. */
 export function themeVars(r: ResolvedTheme): Record<string, string> {
   const p = r.palette;
+  const own = r.theme[r.mode].accent;
   return {
     "--bg": p.bg,
     "--sidebar": p.sidebar,
@@ -301,6 +302,9 @@ export function themeVars(r: ResolvedTheme): Record<string, string> {
     "--accent-fg": p.accentFg,
     "--accent-ink": p.accentInk,
     "--accent-soft": `color-mix(in oklab, ${p.accent} 14%, ${p.card})`,
+    // The logo's tile is dark in light mode and light in dark mode, so its tick
+    // uses the accent made for the other mode.
+    "--logo-accent": p.accent === own ? r.theme[r.mode === "light" ? "dark" : "light"].accent : `color-mix(in oklab, ${p.accent} 65%, ${p.bg})`,
     "--success": p.success,
     "--warning": p.warning,
     "--danger": p.danger,
