@@ -1,0 +1,233 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/600-italic.css";
+
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-hover: var(--hover);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-p-critical: var(--p-critical);
+  --color-p-high: var(--p-high);
+  --color-p-medium: var(--p-medium);
+  --color-p-low: var(--p-low);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --radius-xs: calc(var(--r) * 0.4);
+  --radius-sm: calc(var(--r) * 0.6);
+  --radius-md: var(--r);
+  --radius-lg: calc(var(--r) * 1.4);
+  --radius-xl: calc(var(--r) * 1.8);
+  --shadow-soft: var(--shadow);
+}
+
+:root {
+  --r: 10px;
+  --pad: 1;
+  --row: 2.75rem;
+  color-scheme: light;
+  font-size: calc(15px * var(--font-scale, 1));
+}
+:root[data-mode="dark"] {
+  color-scheme: dark;
+}
+:root[data-density="compact"] {
+  --pad: 0.78;
+  --row: 2.35rem;
+}
+:root[data-density="spacious"] {
+  --pad: 1.22;
+  --row: 3.15rem;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv11";
+  overflow: hidden;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 30%, transparent);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  font-optical-sizing: auto;
+}
+
+/* Cormorant runs small; scale headings that use it */
+.display-scale {
+  font-size: calc(1em * var(--display-scale));
+}
+
+.wallpaper {
+  background: var(--wallpaper);
+  background-attachment: fixed;
+}
+
+.surface {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--r) * 1.4);
+  box-shadow: var(--shadow);
+}
+
+.pad {
+  padding: calc(1.25rem * var(--pad));
+}
+.pad-sm {
+  padding: calc(0.85rem * var(--pad));
+}
+.row-h {
+  min-height: var(--row);
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--subtle);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin, theme-aware scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+:root[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+:root[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+/* Markdown prose */
+.prose-studie {
+  line-height: 1.7;
+  font-size: 0.95rem;
+}
+.prose-studie h1,
+.prose-studie h2,
+.prose-studie h3 {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.25;
+  margin: 1.4em 0 0.5em;
+}
+.prose-studie h1 { font-size: 1.6rem; }
+.prose-studie h2 { font-size: 1.3rem; }
+.prose-studie h3 { font-size: 1.1rem; }
+.prose-studie p { margin: 0.6em 0; }
+.prose-studie ul, .prose-studie ol { padding-left: 1.4em; margin: 0.6em 0; }
+.prose-studie ul { list-style: disc; }
+.prose-studie ol { list-style: decimal; }
+.prose-studie li { margin: 0.2em 0; }
+.prose-studie a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.prose-studie blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 1em;
+  color: var(--muted);
+  font-style: italic;
+  margin: 1em 0;
+}
+.prose-studie code {
+  background: var(--card-2);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  font-size: 0.88em;
+}
+.prose-studie pre {
+  background: var(--card-2);
+  padding: 0.9em 1em;
+  border-radius: var(--r);
+  overflow-x: auto;
+}
+.prose-studie pre code { background: none; padding: 0; }
+.prose-studie hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
+.prose-studie table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.prose-studie th, .prose-studie td { border: 1px solid var(--border); padding: 0.4em 0.6em; text-align: left; }
+.prose-studie input[type="checkbox"] { margin-right: 0.4em; accent-color: var(--accent); }
+
+@keyframes studie-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-in {
+  animation: studie-fade-up 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
