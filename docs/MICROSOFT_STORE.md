@@ -57,6 +57,24 @@ Then choose **Submit for certification**. Microsoft says it can take [up to thre
 
 When it passes, copy the private audience link from the **Product identity** page and send it to your friends. The normal Store link won't work for them.
 
+## Updating the live app
+
+1. Open the app in [Partner Center](https://aka.ms/submitwindowsapp) and choose [**Start update**](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/publish-update-to-your-app-on-store) in the **Product release** section. Everything from the last submission is already filled in.
+2. **Packages:** upload the new `STUDIE-Store-x64.msix` and wait for **Validated**. If Partner Center says the older package is redundant, remove the older one. Leave gradual rollout and mandatory update unticked.
+3. **Store listing:** fill in **What's new**, and replace the screenshots and the app tile icon if they changed.
+4. Choose **Submit for certification**. The live version stays available until the update passes, then the Store updates people automatically.
+
+**What's new in 1.2.1**
+
+```
+• A new logo.
+• Switching between light and dark now spreads out in a circle from the button.
+• Undo for completing, archiving and bulk editing tasks.
+• Much faster with long task lists, boards and calendars.
+• Repeating tasks no longer create duplicates, and dates stay right overnight.
+• Clearer text in every theme, and better keyboard and screen reader support.
+```
+
 ## Text to copy
 
 **Short description**
